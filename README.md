@@ -1,4 +1,4 @@
-# YMMKeyboard
+﻿# YMMKeyboard
 
 YMMKeyboard は、YukkuriMovieMaker 4 (YMM4) と連携する自作キーボードプロジェクトです。
 
@@ -45,3 +45,8 @@ YMMKeyboard は、YukkuriMovieMaker 4 (YMM4) と連携する自作キーボー�
 ## ライセンス
 
 本リポジトリは MIT License です。詳細は [LICENSE](LICENSE) を参照してください。
+配布物に含まれる外部依存については [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) を参照してください。
+
+## Third-Party Notices
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `third_party_licenses/` for third-party license details.

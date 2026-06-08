@@ -71,6 +71,8 @@ jobs:
           New-Item -ItemType Directory -Path $packageDir | Out-Null
           Copy-Item (Join-Path $source "*") $packageDir -Recurse -Force
           Copy-Item "LICENSE" (Join-Path $packageDir "LICENSE") -Force
+          Copy-Item "THIRD_PARTY_NOTICES.md" (Join-Path $packageDir "THIRD_PARTY_NOTICES.md") -Force
+          Copy-Item "third_party_licenses" (Join-Path $packageDir "third_party_licenses") -Recurse -Force
           Copy-Item "ymm-plugin\src\YMMKeyboardPlugin\README.md" (Join-Path $packageDir "README.md") -Force
 
       - name: Build Firmware
@@ -111,6 +113,6 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_name }}
-          artifacts: YMMKeyboardPlugin.ymme,release/ymm_keyboard_fw.uf2
+          artifacts: YMMKeyboardPlugin.ymme,release/ymm_keyboard_fw.uf2,THIRD_PARTY_NOTICES.md
           draft: true
           prerelease: true
