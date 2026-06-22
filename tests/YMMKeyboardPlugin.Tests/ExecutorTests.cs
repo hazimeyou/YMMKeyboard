@@ -128,6 +128,32 @@ public class ExecutorTests
         }
     }
 
+    [Fact]
+    public void Shortcut_executor_supports_single_key_tap_without_modifiers()
+    {
+        var previous = ShortcutActionExecutor.ShortcutSender;
+        var fake = new FakeShortcutSender();
+        try
+        {
+            ShortcutActionExecutor.ShortcutSender = fake;
+
+            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.Shortcut.ToString(),
+                ActionId = "shortcut.send",
+                Parameter = "Gesture=A;Mode=Tap",
+            }, "SW01", "UI");
+
+            Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
+            Assert.Single(fake.KeyTaps);
+            Assert.Equal(0x41, fake.KeyTaps[0]);
+        }
+        finally
+        {
+            ShortcutActionExecutor.ShortcutSender = previous;
+        }
+    }
+
     private sealed class DummyItem
     {
         public string X { get; set; } = string.Empty;
@@ -153,6 +179,13 @@ public class ExecutorTests
     {
         public string? LastFailureDetail => null;
         public List<KeyGesture> Taps { get; } = new();
+        public List<ushort> KeyTaps { get; } = new();
+
+        public bool SendKeyTap(ushort virtualKey)
+        {
+            KeyTaps.Add(virtualKey);
+            return true;
+        }
 
         public bool SendKeyDown(ushort virtualKey)
         {

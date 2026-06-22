@@ -83,12 +83,27 @@ public static class ActionTestResultStore
         sb.AppendLine($"- StartedAt: {run.StartedAt:O}");
         sb.AppendLine($"- FinishedAt: {run.FinishedAt:O}");
         sb.AppendLine();
-        sb.AppendLine("| ScenarioId | ActionId | DisplayName | Category | ImplementationKind | CommandStatus | Result | UserMemo | StartedAt | FinishedAt | ElapsedSeconds |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| ScenarioId | ActionId | DisplayName | Category | ImplementationKind | CommandStatus | Result | ExecutionResult | ExecutionMessage | ExecutorName | ResolvedCommandName | ResolvedPropertyName | BeforeValue | AfterValue | ExceptionMessage | LogFilePath | UserMemo | StartedAt | FinishedAt | ElapsedSeconds |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 
         foreach (var result in run.Results)
         {
-            sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.DisplayName)} | {Escape(result.Category)} | {Escape(result.ImplementationKind)} | {Escape(result.CommandStatus)} | {Escape(result.Result)} | {Escape(result.UserMemo)} | {result.StartedAt:O} | {result.FinishedAt:O} | {result.ElapsedSeconds.ToString("0.###", CultureInfo.InvariantCulture)} |");
+            sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.DisplayName)} | {Escape(result.Category)} | {Escape(result.ImplementationKind)} | {Escape(result.CommandStatus)} | {Escape(result.Result)} | {Escape(result.ExecutionResult)} | {Escape(result.ExecutionMessage)} | {Escape(result.ExecutorName)} | {Escape(result.ResolvedCommandName)} | {Escape(result.ResolvedPropertyName)} | {Escape(result.BeforeValue)} | {Escape(result.AfterValue)} | {Escape(result.ExceptionMessage)} | {Escape(result.LogFilePath)} | {Escape(result.UserMemo)} | {result.StartedAt:O} | {result.FinishedAt:O} | {result.ElapsedSeconds.ToString("0.###", CultureInfo.InvariantCulture)} |");
+        }
+
+        var failures = run.Results
+            .Where(result => string.Equals(result.Result, ActionTestResultOutcome.Failure.ToString(), StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        if (failures.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## 失敗項目");
+            sb.AppendLine();
+            sb.AppendLine("| ScenarioId | ActionId | Result | Memo | ExecutionMessage |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var result in failures)
+                sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.Result)} | {Escape(result.UserMemo)} | {Escape(result.ExecutionMessage)} |");
         }
 
         return sb.ToString();

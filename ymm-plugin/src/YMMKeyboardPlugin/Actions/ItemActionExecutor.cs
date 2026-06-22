@@ -34,12 +34,31 @@ public sealed class ItemActionExecutor : IActionExecutor
     private static ActionExecutionResult TryDuplicate()
     {
         if (!YmmInteropHelpers.TryInvokeMainWindowCommand(new[] { "コピー" }))
-            return ActionExecutionResult.Partial("Item duplicate fallback failed at copy step.", ActionImplementationKind.Partial);
+        {
+            var failed = ActionExecutionResult.Partial("Item duplicate fallback failed at copy step.", ActionImplementationKind.Partial);
+            failed.ExecutorName = nameof(ItemActionExecutor);
+            failed.ExecutionResult = failed.Status.ToString();
+            failed.ExecutionMessage = failed.Message;
+            failed.ResolvedCommandName = "コピー";
+            return failed;
+        }
 
         if (YmmInteropHelpers.TryInvokeMainWindowCommand(new[] { "貼り付け" }))
-            return ActionExecutionResult.Partial("Item duplicate executed via copy then paste.", ActionImplementationKind.Partial);
+        {
+            var partial = ActionExecutionResult.Partial("Item duplicate executed via copy then paste.", ActionImplementationKind.Partial);
+            partial.ExecutorName = nameof(ItemActionExecutor);
+            partial.ExecutionResult = partial.Status.ToString();
+            partial.ExecutionMessage = partial.Message;
+            partial.ResolvedCommandName = "コピー -> 貼り付け";
+            return partial;
+        }
 
-        return ActionExecutionResult.Partial("Item duplicate fallback failed at paste step.", ActionImplementationKind.Partial);
+        var failedPaste = ActionExecutionResult.Partial("Item duplicate fallback failed at paste step.", ActionImplementationKind.Partial);
+        failedPaste.ExecutorName = nameof(ItemActionExecutor);
+        failedPaste.ExecutionResult = failedPaste.Status.ToString();
+        failedPaste.ExecutionMessage = failedPaste.Message;
+        failedPaste.ResolvedCommandName = "コピー -> 貼り付け";
+        return failedPaste;
     }
 
     private static ActionExecutionResult ExecuteCommandBased(string actionId, string label)
@@ -47,16 +66,33 @@ public sealed class ItemActionExecutor : IActionExecutor
         if (TryExecuteCommand(actionId, out var result))
             return result;
 
-        return ActionExecutionResult.Partial($"{label} command unavailable.", ActionImplementationKind.Partial);
+        var unavailable = ActionExecutionResult.Partial($"{label} command unavailable.", ActionImplementationKind.Partial);
+        unavailable.ExecutorName = nameof(ItemActionExecutor);
+        unavailable.ExecutionResult = unavailable.Status.ToString();
+        unavailable.ExecutionMessage = unavailable.Message;
+        unavailable.ResolvedCommandName = string.Join(", ", ItemCommandCatalog.GetAllCommands(actionId));
+        return unavailable;
     }
 
     private static ActionExecutionResult ExecuteFallbackCommand(string actionId, string label)
     {
         var fallback = ItemCommandCatalog.GetFallbackCommands(actionId);
         if (fallback.Count > 0 && YmmInteropHelpers.TryInvokeMainWindowCommand(fallback))
-            return ActionExecutionResult.Partial($"{label} executed via fallback command: {string.Join(", ", fallback)}", ActionImplementationKind.Partial);
+        {
+            var partial = ActionExecutionResult.Partial($"{label} executed via fallback command: {string.Join(", ", fallback)}", ActionImplementationKind.Partial);
+            partial.ExecutorName = nameof(ItemActionExecutor);
+            partial.ExecutionResult = partial.Status.ToString();
+            partial.ExecutionMessage = partial.Message;
+            partial.ResolvedCommandName = string.Join(", ", fallback);
+            return partial;
+        }
 
-        return ActionExecutionResult.Partial($"{label} command unavailable.", ActionImplementationKind.Partial);
+        var unavailable = ActionExecutionResult.Partial($"{label} command unavailable.", ActionImplementationKind.Partial);
+        unavailable.ExecutorName = nameof(ItemActionExecutor);
+        unavailable.ExecutionResult = unavailable.Status.ToString();
+        unavailable.ExecutionMessage = unavailable.Message;
+        unavailable.ResolvedCommandName = string.Join(", ", fallback);
+        return unavailable;
     }
 
     private static bool TryExecuteCommand(string actionId, out ActionExecutionResult result)
@@ -67,6 +103,10 @@ public sealed class ItemActionExecutor : IActionExecutor
             result = ActionExecutionResult.Success(
                 $"Item confirmed command executed: {string.Join(", ", confirmed)}",
                 ActionImplementationKind.Command);
+            result.ExecutorName = nameof(ItemActionExecutor);
+            result.ExecutionResult = result.Status.ToString();
+            result.ExecutionMessage = result.Message;
+            result.ResolvedCommandName = string.Join(", ", confirmed);
             return true;
         }
 
@@ -76,10 +116,18 @@ public sealed class ItemActionExecutor : IActionExecutor
             result = ActionExecutionResult.Partial(
                 $"Item fallback command executed: {string.Join(", ", fallback)}",
                 ActionImplementationKind.Partial);
+            result.ExecutorName = nameof(ItemActionExecutor);
+            result.ExecutionResult = result.Status.ToString();
+            result.ExecutionMessage = result.Message;
+            result.ResolvedCommandName = string.Join(", ", fallback);
             return true;
         }
 
         result = ActionExecutionResult.Partial($"Item command unavailable: {actionId}", ActionImplementationKind.Partial);
+        result.ExecutorName = nameof(ItemActionExecutor);
+        result.ExecutionResult = result.Status.ToString();
+        result.ExecutionMessage = result.Message;
+        result.ResolvedCommandName = string.Join(", ", ItemCommandCatalog.GetAllCommands(actionId));
         return false;
     }
 }

@@ -381,6 +381,15 @@ public static class YmmInteropHelpers
             return true;
         }
 
+        if (current is not null && TryAdjustAnyNumericMember(current, operation, delta, out var genericMessage))
+        {
+            if (prop.CanWrite)
+                prop.SetValue(target, current);
+
+            message = genericMessage;
+            return true;
+        }
+
         message = "not numeric";
         return false;
     }
@@ -409,6 +418,45 @@ public static class YmmInteropHelpers
         }
 
         message = "nested value not found";
+        return false;
+    }
+
+    private static bool TryAdjustAnyNumericMember(object target, string operation, double delta, out string message)
+    {
+        message = string.Empty;
+
+        var bindingFlags = BindingFlags.Public | BindingFlags.Instance;
+        foreach (var prop in target.GetType().GetProperties(bindingFlags))
+        {
+            if (!prop.CanRead)
+                continue;
+            if (prop.GetIndexParameters().Length > 0)
+                continue;
+
+            var current = prop.GetValue(target);
+            if (!TryConvertAndApply(current, prop.PropertyType, operation, delta, out var newValue))
+                continue;
+
+            if (!prop.CanWrite)
+                continue;
+
+            prop.SetValue(target, newValue);
+            message = $"{prop.Name} updated";
+            return true;
+        }
+
+        foreach (var field in target.GetType().GetFields(bindingFlags))
+        {
+            var current = field.GetValue(target);
+            if (!TryConvertAndApply(current, field.FieldType, operation, delta, out var newValue))
+                continue;
+
+            field.SetValue(target, newValue);
+            message = $"{field.Name} updated";
+            return true;
+        }
+
+        message = "no numeric member found";
         return false;
     }
 

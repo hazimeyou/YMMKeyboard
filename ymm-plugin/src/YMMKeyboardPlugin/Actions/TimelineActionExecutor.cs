@@ -38,12 +38,23 @@ public sealed class TimelineActionExecutor : IActionExecutor
             else
                 KeyboardAction.MinusSeekFrame(Math.Abs(delta));
 
-            return ActionExecutionResult.Success($"Timeline seek executed: {delta} frame(s)", ActionImplementationKind.DirectApi);
+            var success = ActionExecutionResult.Success($"Timeline seek executed: {delta} frame(s)", ActionImplementationKind.DirectApi);
+            success.ExecutorName = nameof(TimelineActionExecutor);
+            success.ExecutionResult = success.Status.ToString();
+            success.ExecutionMessage = success.Message;
+            return success;
         }
         catch (Exception ex)
         {
             PluginLogger.Warn("TimelineActionExecutor", $"Frame seek failed: {delta}; {ex.Message}");
-            return ActionExecutionResult.Partial($"Timeline seek failed: {delta}; {ex.Message}", ActionImplementationKind.Partial);
+            var failed = ActionExecutionResult.Partial($"Timeline seek failed: {delta}; {ex.Message}", ActionImplementationKind.Partial);
+            failed.ExecutorName = nameof(TimelineActionExecutor);
+            failed.ExecutionResult = failed.Status.ToString();
+            failed.ExecutionMessage = failed.Message;
+            failed.ExceptionType = ex.GetType().FullName ?? string.Empty;
+            failed.ExceptionMessage = ex.Message;
+            failed.StackTrace = ex.StackTrace ?? string.Empty;
+            return failed;
         }
     }
 
@@ -66,12 +77,23 @@ public sealed class TimelineActionExecutor : IActionExecutor
             else
                 KeyboardAction.MinusSeekFrame(Math.Abs(delta));
 
-            return ActionExecutionResult.Success($"Timeline seek executed: {seconds:0.###} second(s) => {delta} frame(s)", ActionImplementationKind.DirectApi);
+            var success = ActionExecutionResult.Success($"Timeline seek executed: {seconds:0.###} second(s) => {delta} frame(s)", ActionImplementationKind.DirectApi);
+            success.ExecutorName = nameof(TimelineActionExecutor);
+            success.ExecutionResult = success.Status.ToString();
+            success.ExecutionMessage = success.Message;
+            return success;
         }
         catch (Exception ex)
         {
             PluginLogger.Warn("TimelineActionExecutor", $"Second seek failed: {seconds}; {ex.Message}");
-            return ActionExecutionResult.Partial($"Timeline seek failed: {seconds:0.###} second(s); {ex.Message}", ActionImplementationKind.Partial);
+            var failed = ActionExecutionResult.Partial($"Timeline seek failed: {seconds:0.###} second(s); {ex.Message}", ActionImplementationKind.Partial);
+            failed.ExecutorName = nameof(TimelineActionExecutor);
+            failed.ExecutionResult = failed.Status.ToString();
+            failed.ExecutionMessage = failed.Message;
+            failed.ExceptionType = ex.GetType().FullName ?? string.Empty;
+            failed.ExceptionMessage = ex.Message;
+            failed.StackTrace = ex.StackTrace ?? string.Empty;
+            return failed;
         }
     }
 
@@ -80,7 +102,12 @@ public sealed class TimelineActionExecutor : IActionExecutor
         if (TryExecuteCommand(actionId, out var result))
             return result;
 
-        return ActionExecutionResult.Partial($"Timeline command unavailable: {actionId}", ActionImplementationKind.Partial);
+        var unavailable = ActionExecutionResult.Partial($"Timeline command unavailable: {actionId}", ActionImplementationKind.Partial);
+        unavailable.ExecutorName = nameof(TimelineActionExecutor);
+        unavailable.ExecutionResult = unavailable.Status.ToString();
+        unavailable.ExecutionMessage = unavailable.Message;
+        unavailable.ResolvedCommandName = string.Join(", ", TimelineCommandCatalog.GetAllCommands(actionId));
+        return unavailable;
     }
 
     private static bool TryExecuteCommand(string actionId, out ActionExecutionResult result)
@@ -91,6 +118,10 @@ public sealed class TimelineActionExecutor : IActionExecutor
             result = ActionExecutionResult.Success(
                 $"Timeline confirmed command executed: {string.Join(", ", confirmed)}",
                 ActionImplementationKind.Command);
+            result.ExecutorName = nameof(TimelineActionExecutor);
+            result.ExecutionResult = result.Status.ToString();
+            result.ExecutionMessage = result.Message;
+            result.ResolvedCommandName = string.Join(", ", confirmed);
             return true;
         }
 
@@ -100,10 +131,18 @@ public sealed class TimelineActionExecutor : IActionExecutor
             result = ActionExecutionResult.Partial(
                 $"Timeline fallback command executed: {string.Join(", ", fallback)}",
                 ActionImplementationKind.Partial);
+            result.ExecutorName = nameof(TimelineActionExecutor);
+            result.ExecutionResult = result.Status.ToString();
+            result.ExecutionMessage = result.Message;
+            result.ResolvedCommandName = string.Join(", ", fallback);
             return true;
         }
 
         result = ActionExecutionResult.Partial($"Timeline command unavailable: {actionId}", ActionImplementationKind.Partial);
+        result.ExecutorName = nameof(TimelineActionExecutor);
+        result.ExecutionResult = result.Status.ToString();
+        result.ExecutionMessage = result.Message;
+        result.ResolvedCommandName = string.Join(", ", TimelineCommandCatalog.GetAllCommands(actionId));
         return false;
     }
 }

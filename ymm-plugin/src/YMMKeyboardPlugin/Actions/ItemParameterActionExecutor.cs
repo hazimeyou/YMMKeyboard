@@ -21,9 +21,21 @@ public sealed class ItemParameterActionExecutor : IActionExecutor
         if (!YmmInteropHelpers.TryAdjustSelectedItemParameter(items, parameterName, operation, value, out var message))
         {
             PluginLogger.Warn("ItemParameterActionExecutor", $"{parameterName} update failed: {message}");
-            return ActionExecutionResult.Partial($"{parameterName} update failed: {message}", ActionImplementationKind.Partial);
+            var failed = ActionExecutionResult.Partial($"{parameterName} update failed: {message}", ActionImplementationKind.Partial);
+            failed.ExecutorName = nameof(ItemParameterActionExecutor);
+            failed.ExecutionResult = failed.Status.ToString();
+            failed.ExecutionMessage = failed.Message;
+            failed.ResolvedPropertyName = parameterName;
+            failed.LogFilePath = YMMKeyboardPlugin.Logging.PluginLogger.CurrentLogFilePath;
+            return failed;
         }
 
-        return ActionExecutionResult.Success($"{parameterName} updated: {message}", ActionImplementationKind.Partial);
+        var success = ActionExecutionResult.Success($"{parameterName} updated: {message}", ActionImplementationKind.Partial);
+        success.ExecutorName = nameof(ItemParameterActionExecutor);
+        success.ExecutionResult = success.Status.ToString();
+        success.ExecutionMessage = success.Message;
+        success.ResolvedPropertyName = parameterName;
+        success.LogFilePath = YMMKeyboardPlugin.Logging.PluginLogger.CurrentLogFilePath;
+        return success;
     }
 }

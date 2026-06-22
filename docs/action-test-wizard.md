@@ -1,98 +1,149 @@
 # Action Test Wizard
 
-`other.run-full-action-test` から起動する総合動作検証ウィザードです。
+`other.run-full-action-test` から起動する総合動作検証画面です。
+通常の Action 実行経路を使って、ActionCatalog に登録された動作を順番に確認できます。
 
 ## 起動方法
 
-1. YMM4 のプラグイン設定で `other.run-full-action-test` を任意のキーに割り当てます。
-2. そのキーを押すと、総合動作検証ウィザードが開きます。
-
-## 画面構成
-
-- 上部: タイトル、説明、進捗、保存状態
-- 左側: シナリオ一覧
-- 右側: 現在のテスト内容、詳細情報、準備手順、実行内容、期待結果、注意点
-- 下部: メモ欄、結果ボタン、前へ / 次へ / 保存 / 中断
+1. YMM4 のキー割り当てで `other.run-full-action-test` を割り当てます。
+2. 割り当てたキーを押します。
+3. 総合動作検証ウィザードが開きます。
 
 ## 使い方
 
-1. シナリオ一覧から対象を選びます。
-2. 右側で準備手順と実行内容を確認します。
-3. `テスト開始` を押して、通常の Action 実行経路で対象 Action を実行します。
-4. 実行後に `成功` / `失敗` / `スキップ` / `未確認` を選びます。
-5. 必要ならメモ欄に観察結果を書きます。
-6. `結果を保存` で JSON と Markdown を保存します。
-
-## ボタン説明
-
-- `テスト開始`: 選択中シナリオを実行します
-- `成功`: 期待どおり動いたときに記録します
-- `失敗`: 動かなかった、または想定外だったときに記録します
-- `スキップ`: 今回は確認しないときに記録します
-- `未確認`: 条件不足などで未確認として記録します
-- `前へ` / `次へ`: シナリオを移動します
-- `結果を保存`: 現在の結果とメモを保存します
-- `中断`: 保存するか確認して終了します
+1. 左側の一覧で確認したい Scenario を選びます。
+2. 右側で準備手順、実行内容、期待結果、注意点を確認します。
+3. 必要ならメモ欄に状況を書きます。
+4. `テスト開始` を押して Action を実行します。
+5. 実行後に `成功` / `失敗` / `スキップ` / `未確認` を記録します。
+6. 必要に応じて `前へ` / `次へ` で進みます。
+7. 最後に `結果を保存` を押します。
 
 ## 結果保存先
 
-結果は既定で以下に保存されます。
+結果は既定で次に保存されます。
 
 `%LOCALAPPDATA%\YMMKeyboard\TestResults`
 
-保存ファイル名:
+保存ファイルは次の 2 つです。
 
 - `ActionTest_yyyyMMdd_HHmmss.json`
 - `ActionTest_yyyyMMdd_HHmmss.md`
 
-保存成功時は、画面右上に保存先が表示されます。
-
 ## JSON / Markdown の見方
 
-- JSON は機械処理向けです
-- Markdown は人が読みやすい一覧です
-- どちらにも `ScenarioId`、`ActionId`、`UserMemo` が入ります
-- JSON には実行結果の詳細、Markdown には一覧表が入ります
+- JSON は機械処理しやすい完全な保存形式です。
+- Markdown は人間が読みやすい確認用です。
+- どちらにも `ScenarioId`、`ActionId`、`UserMemo`、実行結果が入ります。
+- JSON には `ExecutionResult`、`ExecutionMessage`、`ExecutorName`、`ResolvedCommandName`、`ResolvedPropertyName`、`BeforeValue`、`AfterValue`、`ExceptionMessage`、`LogFilePath` も保存されます。
+- Markdown には失敗項目の一覧を別セクションで出します。
 
-## メモ欄の使い方
+## 結果の意味
 
-メモ欄は保存対象です。複数行で入力できます。
+- `成功`: 期待どおりに動いた。
+- `失敗`: 期待どおりに動かなかった。
+- `スキップ`: 条件が合わないので確認を飛ばした。
+- `未確認`: まだ見ていない。
 
-入力例:
+`Partial` 実装の Action が動いた場合は、状況に応じて `成功` または `部分成功` 相当としてメモを残してください。
+
+## メモ欄
+
+メモ欄は自由記入です。
+次のような内容を残すと後から追いやすくなります。
 
 - 反応なし
-- TextItem では成功
-- YMM4 非前面では失敗
-- 1回目だけ遅い
+- 少し遅い
+- TextItem では動いた
+- YMM4 が前面でないと失敗した
+- 別条件では失敗した
 
-保存前に内容を残したいときは、`結果を保存` を押してください。
+## 表示される情報
 
-## 保存のタイミング
+詳細欄には次の情報を表示します。
 
-- 結果ボタンを押した時点では、画面内の状態が更新されます
-- ファイル保存は `結果を保存` を押したときに行います
-- `前へ` / `次へ` / `中断` の前に、未保存の変更がある場合は確認します
-
-## 未入力時の扱い
-
-- 結果が未入力のまま `前へ` / `次へ` を押すと確認します
-- 未保存の変更がある状態で移動する場合も確認します
-- `中断` は保存確認を出します
+- ScenarioId
+- ActionId
+- Category
+- ImplementationKind
+- CommandStatus
+- ParameterName
+- Operation
+- Value
+- Parameters
+- 実行状態
+- 実行メッセージ
 
 ## 対象 Action
 
-このウィザードは `ActionCatalog` に登録済みの通常操作を対象にします。
+総合動作検証では、`ActionCatalog` の実装済み Action を実機確認しやすい順で並べています。
 
-- Timeline
-- Item
-- ItemParameter
-- Shortcut
-- Template
-- Other
+### 基本 Command 操作
+
+- `timeline.play`
+- `timeline.stop`
+- `timeline.seek.plus-frame`
+- `timeline.seek.minus-frame`
+- `timeline.go-start`
+- `timeline.go-end`
+- `timeline.zoom-in`
+- `timeline.zoom-out`
+- `item.copy`
+- `item.paste`
+- `item.delete`
+
+### ItemParameter 操作
+
+`item.parameter.adjust` を ParameterName ごとに展開します。
+
+- `X`
+- `Y`
+- `Scale`
+- `Opacity`
+- `Rotation`
+- `Speed`
+- `Layer`
+- `StartFrame`
+- `EndFrame`
+- `Length`
+- `Volume`
+
+### Shortcut 操作
+
+- `shortcut.send`
+- `other.key-a`
+- `other.space`
+
+### DirectApi 操作
+
+- `template.load`
+- `other.test-event`
+
+### Partial 操作
+
+- `timeline.toggle-play`
+- `timeline.seek.plus-seconds`
+- `timeline.seek.minus-seconds`
+- `timeline.next-item`
+- `timeline.prev-item`
+- `timeline.selection-start`
+- `timeline.selection-end`
+- `timeline.layer-up`
+- `timeline.layer-down`
+- `item.duplicate`
+- `item.split`
+- `item.move-front`
+- `item.move-back`
+- `item.layer-up`
+- `item.layer-down`
+- `item.enable-toggle`
+- `item.lock-toggle`
+- `item.length-extend`
+- `item.length-shrink`
 
 ## 対象外 Action
 
-Diagnostics 系は対象外です。
+Diagnostics 系は総合動作検証から除外します。
 
 - `diagnostics.command-list`
 - `diagnostics.selected-item-type`
@@ -100,13 +151,69 @@ Diagnostics 系は対象外です。
 - `diagnostics.timeline-position`
 - `diagnostics.foreground-state`
 
-`other.run-full-action-test` 自体も対象外です。
+`other.run-full-action-test` 自体も検証対象から除外します。
+
+## 保存されるログ
+
+Action 実行時には次の情報を残します。
+
+- ScenarioId
+- ActionId
+- ActionCategory
+- ImplementationKind
+- CommandStatus
+- Parameters
+- StartedAt
+- FinishedAt
+- ElapsedMilliseconds
+- ExecutionResult
+- ExecutionMessage
+- ExceptionType
+- ExceptionMessage
+- StackTrace
+
+### Command 実行ログ
+
+- 探索した command 候補
+- 見つかった command 名
+- `CanExecute` の成否
+- `Execute` の結果
+- fallback を使ったかどうか
+
+### ItemParameter 実行ログ
+
+- 対象 item 型
+- 対象 property 名
+- 解決された実 property 名
+- property 型
+- 更新前の値
+- 更新後の値
+- 更新できなかった理由
+
+### Shortcut 実行ログ
+
+- 送信キー
+- 修飾キー
+- KeyDown / KeyUp / Tap / Sequence
+- 送信先ウィンドウ
+- YMM4 前面判定
+- SendInput 成否
+
+## 失敗時に確認する場所
+
+1. Markdown の `## 失敗項目`
+2. JSON の `ExecutionMessage`
+3. `%LOCALAPPDATA%\YMMKeyboard\_diagnostics`
+4. YMM4 の前面状態
+5. 選択アイテムの型と public property
 
 ## 既知の制限
 
-- `ItemParameter` は YMM4 側の型や実装に依存します
-- `Scale` は `Zoom` として扱います
-- `Speed` は `PlaybackRate` として扱います
-- `StartFrame` は `Frame` として扱います
-- `EndFrame` は `Length` を調整して反映します
-- `X / Y / Zoom / Opacity / Rotation` は `Animation` 型のため、安全に更新できない場合は部分対応になります
+- `Animation` 型は内部構造に依存しすぎない安全な範囲で更新します。
+- YMM4 の前面状態や選択状態が必要な Action があります。
+- 部分対応の Action は、環境や対象アイテムによって結果が変わります。
+
+## 再開
+
+保存済みの JSON を読み込めば、前回の結果を参照して続きから確認できます。
+現時点では自動再開ではなく、保存結果を見ながら手動で再開する運用です。

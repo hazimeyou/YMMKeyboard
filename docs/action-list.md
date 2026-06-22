@@ -105,3 +105,15 @@ Definitions:
 - `timeline.toggle-play` is intentionally `Partial` because the action definition is not treated as a confirmed command mapping even though it has a fallback command candidate.
 - If `ActionCatalog` changes, update this document and the corresponding tests together.
 
+## 実機確認メモ
+
+- `Command` は YMM4 の command binding を直接呼ぶ実装です。
+- `DirectApi` は plugin からの直接 API / 反射実装です。
+- `Shortcut` は SendInput 系でキーを送る実装です。
+- `Partial` は command fallback や環境依存のため、完全保証ではありません。
+- `timeline.play` / `timeline.stop` / `timeline.go-start` / `timeline.go-end` / `timeline.zoom-in` / `timeline.zoom-out` / `item.copy` / `item.paste` / `item.delete` は YMM4 v4.53.0.5 Lite で確認済みの command 候補を優先します。
+- `timeline.toggle-play` は command 候補は確認済みですが、実装は Partial のままです。YMM4 の状態や CanExecute に依存するためです。
+- `item.duplicate` は `コピー -> 貼り付け` の fallback です。
+- `Scale -> Zoom` / `Speed -> PlaybackRate` / `StartFrame -> Frame` / `EndFrame -> Length` は TextItem で確認した property 名を使います。
+- `X / Y / Zoom / Opacity / Rotation` は `Animation` 型のため、安全に更新できる範囲だけを反映します。
+- Diagnostics 系は総合動作検証の対象外です。実機確認や前面状態の確認に使います。

@@ -164,8 +164,14 @@ public sealed class ActionTestWizardTests : IDisposable
             StartedAt = DateTimeOffset.Parse("2026-06-22T12:00:00+09:00"),
             FinishedAt = DateTimeOffset.Parse("2026-06-22T12:00:05+09:00"),
             ElapsedSeconds = 5,
+            ExecutionResult = "Succeeded",
             ExecutionStatus = "Succeeded",
             ExecutionMessage = "X updated",
+            ExecutorName = "ItemParameterActionExecutor",
+            ResolvedPropertyName = "X",
+            BeforeValue = "1",
+            AfterValue = "11",
+            LogFilePath = "C:/temp/YMMKeyboard.log",
             ParametersJson = """{"Target":"SelectedItems","ParameterName":"X","Operation":"Add","Value":"10"}""",
         });
 
@@ -184,6 +190,9 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Equal("item.parameter.adjust", entry.ActionId);
         Assert.Equal("changed X by +10", entry.UserMemo);
         Assert.Equal(ActionTestResultOutcome.Success.ToString(), entry.Result);
+        Assert.Equal("Succeeded", entry.ExecutionResult);
+        Assert.Equal("ItemParameterActionExecutor", entry.ExecutorName);
+        Assert.Equal("X", entry.ResolvedPropertyName);
     }
 
     [Theory]
@@ -207,8 +216,11 @@ public sealed class ActionTestWizardTests : IDisposable
             StartedAt = DateTimeOffset.Now,
             FinishedAt = DateTimeOffset.Now.AddSeconds(1),
             ElapsedSeconds = 1,
+            ExecutionResult = "Executed",
             ExecutionStatus = "Executed",
             ExecutionMessage = "ok",
+            ExecutorName = "ItemParameterActionExecutor",
+            LogFilePath = "C:/temp/YMMKeyboard.log",
             ParametersJson = "{}",
         });
 
@@ -219,5 +231,40 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Single(saved!.Results);
         Assert.Equal(outcome.ToString(), saved.Results[0].Result);
         Assert.Equal($"memo-{outcome}", saved.Results[0].UserMemo);
+        Assert.Equal("Executed", saved.Results[0].ExecutionResult);
+    }
+
+    [Fact]
+    public void Markdown_includes_failure_section()
+    {
+        var run = ActionTestResultStore.CreateRun();
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "scenario.failure",
+            ActionId = "timeline.play",
+            DisplayName = "再生",
+            Category = "Timeline",
+            ImplementationKind = ActionImplementationKind.Command.ToString(),
+            CommandStatus = "Confirmed",
+            Result = ActionTestResultOutcome.Failure.ToString(),
+            UserMemo = "failed",
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+            ElapsedSeconds = 1,
+            ExecutionResult = "Failed",
+            ExecutionStatus = "Failed",
+            ExecutionMessage = "Timeline command unavailable: timeline.play",
+            ExecutorName = "TimelineActionExecutor",
+            LogFilePath = "C:/temp/YMMKeyboard.log",
+            ParametersJson = "{}",
+        });
+
+        var jsonPath = ActionTestResultStore.Save(run);
+        var mdPath = Path.ChangeExtension(jsonPath, ".md");
+        var markdown = File.ReadAllText(mdPath);
+
+        Assert.Contains("## 失敗項目", markdown);
+        Assert.Contains("scenario.failure", markdown);
+        Assert.Contains("Timeline command unavailable", markdown);
     }
 }

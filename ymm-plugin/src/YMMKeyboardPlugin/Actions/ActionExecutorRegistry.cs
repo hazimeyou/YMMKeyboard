@@ -36,14 +36,29 @@ public static class ActionExecutorRegistry
 
         try
         {
+            var parameterText = context.Parameters.Count == 0
+                ? string.Empty
+                : string.Join(", ", context.Parameters.Select(pair => $"{pair.Key}={pair.Value}"));
+            PluginLogger.Info(
+                "ActionExecutorRegistry",
+                $"Dispatching {definition.Category}/{definition.Id}; executor={executor.GetType().Name}; parameters={parameterText}; source={sourceName}; switch={switchName}");
             var result = executor.Execute(context);
-            PluginLogger.Info("ActionExecutorRegistry", $"Executed {definition.Category}/{definition.Id} => {result.Status}; {result.Message}");
+            result.ExecutorName = executor.GetType().Name;
+            result.ExecutionResult = string.IsNullOrWhiteSpace(result.ExecutionResult) ? result.Status.ToString() : result.ExecutionResult;
+            result.ExecutionMessage = string.IsNullOrWhiteSpace(result.ExecutionMessage) ? result.Message : result.ExecutionMessage;
+            result.LogFilePath = PluginLogger.CurrentLogFilePath;
+            PluginLogger.Info(
+                "ActionExecutorRegistry",
+                $"Executed {definition.Category}/{definition.Id} => {result.Status}; {result.Message}; executor={result.ExecutorName}; executionResult={result.ExecutionResult}; command={result.ResolvedCommandName}; property={result.ResolvedPropertyName}");
             return result;
         }
         catch (Exception ex)
         {
             PluginLogger.Error("ActionExecutorRegistry", $"Execution failed: {definition.Category}/{definition.Id}", ex);
-            return ActionExecutionResult.Failed(ex.Message, ex, definition.ImplementationKind);
+            var result = ActionExecutionResult.Failed(ex.Message, ex, definition.ImplementationKind);
+            result.ExecutorName = executor.GetType().Name;
+            result.LogFilePath = PluginLogger.CurrentLogFilePath;
+            return result;
         }
     }
 }

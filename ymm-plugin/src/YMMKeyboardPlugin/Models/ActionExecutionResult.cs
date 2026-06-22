@@ -14,21 +14,55 @@ public sealed class ActionExecutionResult
     public string Message { get; }
     public ActionImplementationKind ImplementationKind { get; }
     public Exception? Exception { get; }
+    public string ExecutionResult { get; set; } = string.Empty;
+    public string ExecutionMessage { get; set; } = string.Empty;
+    public string ExecutorName { get; set; } = string.Empty;
+    public string ResolvedCommandName { get; set; } = string.Empty;
+    public string ResolvedPropertyName { get; set; } = string.Empty;
+    public string BeforeValue { get; set; } = string.Empty;
+    public string AfterValue { get; set; } = string.Empty;
+    public string ExceptionType { get; set; } = string.Empty;
+    public string ExceptionMessage { get; set; } = string.Empty;
+    public string StackTrace { get; set; } = string.Empty;
+    public string LogFilePath { get; set; } = string.Empty;
 
     public bool Succeeded => Status is ActionExecutionStatus.Succeeded or ActionExecutionStatus.Partial;
 
     public static ActionExecutionResult Success(string message = "", ActionImplementationKind implementationKind = ActionImplementationKind.DirectApi)
-        => new(ActionExecutionStatus.Succeeded, message, implementationKind);
+        => new(ActionExecutionStatus.Succeeded, message, implementationKind)
+        {
+            ExecutionResult = ActionExecutionStatus.Succeeded.ToString(),
+            ExecutionMessage = message,
+        };
 
     public static ActionExecutionResult Partial(string message, ActionImplementationKind implementationKind = ActionImplementationKind.Partial)
-        => new(ActionExecutionStatus.Partial, message, implementationKind);
+        => new(ActionExecutionStatus.Partial, message, implementationKind)
+        {
+            ExecutionResult = ActionExecutionStatus.Partial.ToString(),
+            ExecutionMessage = message,
+        };
 
     public static ActionExecutionResult Unsupported(string message, ActionImplementationKind implementationKind = ActionImplementationKind.Unsupported)
-        => new(ActionExecutionStatus.Unsupported, message, implementationKind);
+        => new(ActionExecutionStatus.Unsupported, message, implementationKind)
+        {
+            ExecutionResult = ActionExecutionStatus.Unsupported.ToString(),
+            ExecutionMessage = message,
+        };
 
     public static ActionExecutionResult Skipped(string message)
-        => new(ActionExecutionStatus.Skipped, message, ActionImplementationKind.Unsupported);
+        => new(ActionExecutionStatus.Skipped, message, ActionImplementationKind.Unsupported)
+        {
+            ExecutionResult = ActionExecutionStatus.Skipped.ToString(),
+            ExecutionMessage = message,
+        };
 
     public static ActionExecutionResult Failed(string message, Exception? exception = null, ActionImplementationKind implementationKind = ActionImplementationKind.Partial)
-        => new(ActionExecutionStatus.Failed, message, implementationKind, exception);
+        => new(ActionExecutionStatus.Failed, message, implementationKind, exception)
+        {
+            ExecutionResult = ActionExecutionStatus.Failed.ToString(),
+            ExecutionMessage = message,
+            ExceptionType = exception?.GetType().FullName ?? string.Empty,
+            ExceptionMessage = exception?.Message ?? string.Empty,
+            StackTrace = exception?.StackTrace ?? string.Empty,
+        };
 }

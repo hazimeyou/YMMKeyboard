@@ -826,6 +826,8 @@ public sealed class ActionTestWizardWindow : Window
             };
             resultEntriesByScenarioId[currentScenario.ScenarioId] = currentEntry;
 
+            TryActivateMainWindow();
+
             var config = new YMMKeyboardPlugin.Settings.ButtonConfig
             {
                 ActionCategory = currentScenario.Category,
@@ -835,8 +837,18 @@ public sealed class ActionTestWizardWindow : Window
             };
 
             var result = ActionExecutorRegistry.Execute(config, currentScenario.ScenarioId, "ActionTestWizard");
+            currentEntry.ExecutionResult = result.ExecutionResult;
             currentEntry.ExecutionStatus = result.Status.ToString();
             currentEntry.ExecutionMessage = result.Message;
+            currentEntry.ExecutorName = result.ExecutorName;
+            currentEntry.ResolvedCommandName = result.ResolvedCommandName;
+            currentEntry.ResolvedPropertyName = result.ResolvedPropertyName;
+            currentEntry.BeforeValue = result.BeforeValue;
+            currentEntry.AfterValue = result.AfterValue;
+            currentEntry.ExceptionType = result.ExceptionType;
+            currentEntry.ExceptionMessage = result.ExceptionMessage;
+            currentEntry.StackTrace = result.StackTrace;
+            currentEntry.LogFilePath = result.LogFilePath;
             currentEntry.FinishedAt = DateTimeOffset.Now;
             currentEntry.ElapsedSeconds = Math.Max(0, (currentEntry.FinishedAt - startedAt).TotalSeconds);
             currentEntry.UserMemo = memoTextBox.Text;
@@ -860,6 +872,25 @@ public sealed class ActionTestWizardWindow : Window
             return string.Empty;
 
         return string.Join(";", parameters.Select(pair => $"{pair.Key}={pair.Value}"));
+    }
+
+    private static void TryActivateMainWindow()
+    {
+        try
+        {
+            var mainWindow = Application.Current?.MainWindow;
+            if (mainWindow is null)
+                return;
+
+            if (mainWindow.WindowState == WindowState.Minimized)
+                mainWindow.WindowState = WindowState.Normal;
+
+            mainWindow.Activate();
+            mainWindow.Focus();
+        }
+        catch
+        {
+        }
     }
 
     private void RecordOutcome(ActionTestResultOutcome outcome)

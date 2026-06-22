@@ -13,7 +13,17 @@ public sealed class ActionTestResultEntry
     public DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset FinishedAt { get; set; }
     public double ElapsedSeconds { get; set; }
+    public string ExecutionResult { get; set; } = string.Empty;
     public string ExecutionStatus { get; set; } = string.Empty;
     public string ExecutionMessage { get; set; } = string.Empty;
+    public string ExecutorName { get; set; } = string.Empty;
+    public string ResolvedCommandName { get; set; } = string.Empty;
+    public string ResolvedPropertyName { get; set; } = string.Empty;
+    public string BeforeValue { get; set; } = string.Empty;
+    public string AfterValue { get; set; } = string.Empty;
+    public string ExceptionType { get; set; } = string.Empty;
+    public string ExceptionMessage { get; set; } = string.Empty;
+    public string StackTrace { get; set; } = string.Empty;
+    public string LogFilePath { get; set; } = string.Empty;
     public string ParametersJson { get; init; } = string.Empty;
 }
