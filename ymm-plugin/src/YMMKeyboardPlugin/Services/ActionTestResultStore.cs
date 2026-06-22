@@ -1,0 +1,120 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using YMMKeyboardPlugin.Diagnostics;
+using YMMKeyboardPlugin.Models;
+
+namespace YMMKeyboardPlugin.Services;
+
+public static class ActionTestResultStore
+{
+    private static readonly JsonSerializerOptions jsonOptions = new()
+    {
+        WriteIndented = true,
+    };
+
+    public static Func<string> ResultsDirectoryPathResolver { get; set; } = GetDefaultResultsDirectoryPath;
+
+    public static string GetResultsDirectoryPath()
+    {
+        return ResultsDirectoryPathResolver();
+    }
+
+    public static string CreateSessionBaseName(DateTimeOffset startedAt)
+        => $"ActionTest_{startedAt.LocalDateTime:yyyyMMdd_HHmmss}";
+
+    public static string Save(ActionTestRun run)
+    {
+        Directory.CreateDirectory(GetResultsDirectoryPath());
+
+        var baseName = CreateSessionBaseName(run.StartedAt);
+        var jsonPath = Path.Combine(GetResultsDirectoryPath(), $"{baseName}.json");
+        var mdPath = Path.Combine(GetResultsDirectoryPath(), $"{baseName}.md");
+
+        run.FinishedAt = DateTimeOffset.Now;
+        File.WriteAllText(jsonPath, JsonSerializer.Serialize(run, jsonOptions), Encoding.UTF8);
+        File.WriteAllText(mdPath, BuildMarkdown(run), Encoding.UTF8);
+
+        return jsonPath;
+    }
+
+    public static ActionTestRun CreateRun(string? pluginVersion = null, string? ymmVersion = null)
+    {
+        return new ActionTestRun
+        {
+            PluginVersion = pluginVersion ?? GetPluginVersion(),
+            YmmVersion = ymmVersion ?? GetYmmVersion(),
+            StartedAt = DateTimeOffset.Now,
+        };
+    }
+
+    public static ActionTestRun? LoadLatest()
+    {
+        var directory = GetResultsDirectoryPath();
+        if (!Directory.Exists(directory))
+            return null;
+
+        var latest = Directory.GetFiles(directory, "ActionTest_*.json")
+            .Select(path => new FileInfo(path))
+            .OrderByDescending(file => file.LastWriteTimeUtc)
+            .FirstOrDefault();
+
+        if (latest is null)
+            return null;
+
+        try
+        {
+            var json = File.ReadAllText(latest.FullName);
+            return JsonSerializer.Deserialize<ActionTestRun>(json, jsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string BuildMarkdown(ActionTestRun run)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine("# YMMKeyboard Action Test Result");
+        sb.AppendLine();
+        sb.AppendLine($"- PluginVersion: {run.PluginVersion}");
+        sb.AppendLine($"- YMMVersion: {run.YmmVersion}");
+        sb.AppendLine($"- StartedAt: {run.StartedAt:O}");
+        sb.AppendLine($"- FinishedAt: {run.FinishedAt:O}");
+        sb.AppendLine();
+        sb.AppendLine("| ScenarioId | ActionId | DisplayName | Category | ImplementationKind | CommandStatus | Result | UserMemo | StartedAt | FinishedAt | ElapsedSeconds |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+
+        foreach (var result in run.Results)
+        {
+            sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.DisplayName)} | {Escape(result.Category)} | {Escape(result.ImplementationKind)} | {Escape(result.CommandStatus)} | {Escape(result.Result)} | {Escape(result.UserMemo)} | {result.StartedAt:O} | {result.FinishedAt:O} | {result.ElapsedSeconds.ToString("0.###", CultureInfo.InvariantCulture)} |");
+        }
+
+        return sb.ToString();
+    }
+
+    private static string Escape(string value)
+    {
+        return value.Replace("|", "\\|", StringComparison.Ordinal)
+            .Replace(Environment.NewLine, "<br/>", StringComparison.Ordinal);
+    }
+
+    private static string GetPluginVersion()
+    {
+        var assembly = typeof(YMMKeyboardPlugin.Plugin.MyToolPlugin).Assembly;
+        return assembly.GetName().Version?.ToString() ?? "0.0.0";
+    }
+
+    private static string GetYmmVersion()
+    {
+        var assembly = typeof(YukkuriMovieMaker.Plugin.IToolPlugin).Assembly;
+        return assembly.GetName().Version?.ToString() ?? "unknown";
+    }
+
+    private static string GetDefaultResultsDirectoryPath()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(localAppData, "YMMKeyboard", "TestResults");
+    }
+}

@@ -33,8 +33,13 @@ YMMKeyboard は、YukkuriMovieMaker 4 (YMM4) と連携する自作キーボー�
 各ドキュメントを参照してください。
 
 - [プラグイン](./ymm-plugin/src/YMMKeyboardPlugin/README.md)
+- [操作一覧](./docs/action-list.md)
+- [現状調査](./docs/action-expansion-current-state.md)
+- [手動確認手順](./docs/manual-verification-action-expansion.md)
 
 - [ファームウェア](./firmware/src/RP2040TinyUsb/README.md)
+
+一部の操作は、YMM4 の command 名や item property 名を診断 action で確認してから調整が必要です。
 
 ## リポジトリ構成
 

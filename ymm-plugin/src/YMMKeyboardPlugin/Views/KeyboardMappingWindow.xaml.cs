@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Microsoft.Win32;
+using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Mapping;
 using YMMKeyboardPlugin.Logging;
 using YMMKeyboardPlugin.Models;
@@ -20,10 +21,13 @@ namespace YMMKeyboardPlugin.Views
         private readonly YMMKeyboardSettings settings;
         private readonly ObservableCollection<SwitchAssignmentItem> items = new();
         private readonly ObservableCollection<string> scopeOptions = new();
+        private readonly ObservableCollection<string> categoryOptions = new();
+        private readonly ObservableCollection<ActionDefinition> actionOptions = new();
         private readonly ObservableCollection<string> templateOptions = new();
         private readonly HashSet<string> selectedCombination = new(StringComparer.OrdinalIgnoreCase);
         private string currentScope = UiScopeLabel;
         private SwitchAssignmentItem? selectedAssignment;
+        private ActionDefinition? selectedActionDefinition;
         private bool isUpdatingSelection;
 
         public KeyboardMappingWindow()
@@ -31,8 +35,11 @@ namespace YMMKeyboardPlugin.Views
             settings = YMMKeyboardSettings.Current;
             InitializeComponent();
             ScopeComboBox.ItemsSource = scopeOptions;
-            ActionComboBox.ItemsSource = MappingConverter.AvailableActions;
+            CategoryComboBox.ItemsSource = categoryOptions;
+            ActionComboBox.ItemsSource = actionOptions;
+            ActionComboBox.DisplayMemberPath = nameof(ActionDefinition.DisplayName);
             TemplateComboBox.ItemsSource = templateOptions;
+            LoadCategories();
             LoadScopes();
         }
 
@@ -41,6 +48,48 @@ namespace YMMKeyboardPlugin.Views
         private static bool IsUiScope(string scope)
         {
             return string.Equals(scope, UiScopeLabel, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void LoadCategories()
+        {
+            categoryOptions.Clear();
+            foreach (var category in ActionCatalog.Categories)
+                categoryOptions.Add(ActionCatalog.GetDisplayCategoryName(category));
+        }
+
+        private void LoadActionsForCategory(ActionCategory category, ActionDefinition? preferred = null)
+        {
+            actionOptions.Clear();
+
+            foreach (var definition in ActionCatalog.GetDefinitions(category))
+                actionOptions.Add(definition);
+
+            selectedActionDefinition = preferred;
+            if (selectedActionDefinition is null || !actionOptions.Contains(selectedActionDefinition))
+                selectedActionDefinition = actionOptions.FirstOrDefault();
+
+            ActionComboBox.SelectedItem = selectedActionDefinition;
+        }
+
+        private static ActionDefinition? ResolveDefinition(ButtonConfig config)
+        {
+            return ActionCatalog.Resolve(config)
+                ?? ActionCatalog.FindByLegacyName(config.ActionName);
+        }
+
+        private ActionDefinition? GetSelectedDefinition()
+        {
+            return ActionComboBox.SelectedItem as ActionDefinition
+                ?? selectedActionDefinition;
+        }
+
+        private void SetCategorySelection(ActionCategory category)
+        {
+            var categoryName = ActionCatalog.GetDisplayCategoryName(category);
+            if (!categoryOptions.Contains(categoryName))
+                categoryOptions.Add(categoryName);
+
+            CategoryComboBox.SelectedItem = categoryName;
         }
 
         private void LoadScopes()
@@ -65,11 +114,14 @@ namespace YMMKeyboardPlugin.Views
                 var config = IsUiScope(scope)
                     ? settings.GetUiButtonConfig(item.SwitchName)
                     : settings.GetDeviceButtonConfig(scope, item.SwitchName);
+                var definition = ResolveDefinition(config);
 
                 items.Add(new SwitchAssignmentItem
                 {
                     SwitchName = item.SwitchName,
-                    SelectedActionName = MappingConverter.NormalizeActionName(config.ActionName),
+                    SelectedActionName = definition?.DisplayName ?? MappingConverter.NormalizeActionName(config.ActionName),
+                    SelectedActionCategory = definition is null ? string.Empty : definition.Category.ToString(),
+                    SelectedActionId = definition?.Id ?? string.Empty,
                     Parameter = config.Parameter,
                 });
             }
@@ -102,7 +154,13 @@ namespace YMMKeyboardPlugin.Views
             if (selectedAssignment is null)
                 return;
 
-            selectedAssignment.SelectedActionName = MappingConverter.NormalizeActionName(ActionComboBox.SelectedItem as string);
+            var definition = GetSelectedDefinition();
+            if (definition is not null)
+            {
+                selectedAssignment.SelectedActionName = definition.DisplayName;
+                selectedAssignment.SelectedActionCategory = definition.Category.ToString();
+                selectedAssignment.SelectedActionId = definition.Id;
+            }
             selectedAssignment.Parameter = GetEditedParameter();
 
             var singleConfig = CreateConfigFromEditor();
@@ -114,9 +172,12 @@ namespace YMMKeyboardPlugin.Views
 
         private ButtonConfig CreateConfigFromEditor()
         {
+            var definition = GetSelectedDefinition();
             return new ButtonConfig
             {
-                ActionName = MappingConverter.NormalizeActionName(ActionComboBox.SelectedItem as string),
+                ActionName = definition?.DisplayName ?? MappingConverter.NormalizeActionName(ActionComboBox.SelectedItem as string),
+                ActionCategory = definition?.Category.ToString() ?? string.Empty,
+                ActionId = definition?.Id ?? string.Empty,
                 Parameter = GetEditedParameter(),
             };
         }
@@ -140,6 +201,7 @@ namespace YMMKeyboardPlugin.Views
             if (selectedAssignment is null)
             {
                 SelectedSwitchTextBlock.Text = "未選択";
+                CategoryComboBox.SelectedItem = null;
                 ActionComboBox.SelectedItem = null;
                 ParameterTextBox.Text = string.Empty;
                 SelectionHintTextBlock.Text = "キーを選ぶとここに設定内容が表示されます。";
@@ -147,7 +209,20 @@ namespace YMMKeyboardPlugin.Views
             }
 
             SelectedSwitchTextBlock.Text = selectedAssignment.SwitchName;
-            ActionComboBox.SelectedItem = MappingConverter.NormalizeActionName(selectedAssignment.SelectedActionName);
+            var category = ActionCatalog.ParseCategory(selectedAssignment.SelectedActionCategory);
+            var definition = ActionCatalog.Find(category, selectedAssignment.SelectedActionId)
+                ?? ActionCatalog.FindByLegacyName(selectedAssignment.SelectedActionName);
+            if (definition is not null)
+            {
+                LoadActionsForCategory(definition.Category, definition);
+                SetCategorySelection(definition.Category);
+            }
+            else
+            {
+                CategoryComboBox.SelectedItem = null;
+                actionOptions.Clear();
+                selectedActionDefinition = null;
+            }
             ParameterTextBox.Text = selectedAssignment.Parameter;
             RestoreTemplateUiFromParameter(selectedAssignment.Parameter);
             UpdateSelectionHint();
@@ -158,6 +233,7 @@ namespace YMMKeyboardPlugin.Views
             if (selectedCombination.Count == 0)
             {
                 SelectedSwitchTextBlock.Text = "未選択";
+                CategoryComboBox.SelectedItem = null;
                 ActionComboBox.SelectedItem = MappingConverter.NoneActionName;
                 ParameterTextBox.Text = string.Empty;
                 SelectionHintTextBlock.Text = "複数キー編集モードでは、2つ以上のキーを選んでください。";
@@ -167,6 +243,7 @@ namespace YMMKeyboardPlugin.Views
             SelectedSwitchTextBlock.Text = SwitchLayout.FormatCombination(selectedCombination);
             if (selectedCombination.Count < 2)
             {
+                CategoryComboBox.SelectedItem = null;
                 ActionComboBox.SelectedItem = MappingConverter.NoneActionName;
                 ParameterTextBox.Text = string.Empty;
                 SelectionHintTextBlock.Text = "あと1つ以上キーを選ぶと、組み合わせの設定を編集できます。";
@@ -178,7 +255,18 @@ namespace YMMKeyboardPlugin.Views
                 ? settings.GetUiComboButtonConfig(combinationKey)
                 : settings.GetDeviceComboButtonConfig(currentScope, combinationKey);
 
-            ActionComboBox.SelectedItem = MappingConverter.NormalizeActionName(config.ActionName);
+            var definition = ResolveDefinition(config);
+            if (definition is not null)
+            {
+                LoadActionsForCategory(definition.Category, definition);
+                SetCategorySelection(definition.Category);
+            }
+            else
+            {
+                CategoryComboBox.SelectedItem = null;
+                actionOptions.Clear();
+                selectedActionDefinition = null;
+            }
             ParameterTextBox.Text = config.Parameter;
             RestoreTemplateUiFromParameter(config.Parameter);
             UpdateSelectionHint();
@@ -192,8 +280,12 @@ namespace YMMKeyboardPlugin.Views
                     ? "なし"
                     : SwitchLayout.FormatCombination(selectedCombination);
                 var parameterText = string.IsNullOrWhiteSpace(ParameterTextBox.Text) ? "なし" : ParameterTextBox.Text;
+                var categoryText = CategoryComboBox.SelectedItem?.ToString() ?? "なし";
+                var actionDefinition = GetSelectedDefinition();
+                var actionText = actionDefinition?.DisplayName ?? ActionComboBox.SelectedItem?.ToString() ?? MappingConverter.NoneActionName;
+                var statusText = actionDefinition?.SupportStatusDisplayName ?? "未設定";
                 SelectionHintTextBlock.Text =
-                    $"組み合わせ: {selectedText}\n動作: {ActionComboBox.SelectedItem ?? MappingConverter.NoneActionName}\nパラメータ: {parameterText}";
+                    $"組み合わせ: {selectedText}\nカテゴリ: {categoryText}\n動作: {actionText}\n対応: {statusText}\nパラメータ: {parameterText}";
                 return;
             }
 
@@ -207,8 +299,10 @@ namespace YMMKeyboardPlugin.Views
                 ? "なし"
                 : selectedAssignment.Parameter;
 
+            var categoryTextSingle = selectedAssignment.SelectedActionCategory;
+            var statusTextSingle = GetSelectedDefinition()?.SupportStatusDisplayName ?? "未設定";
             SelectionHintTextBlock.Text =
-                $"選択中: {selectedAssignment.SwitchName}\n動作: {selectedAssignment.SelectedActionName}\nパラメータ: {singleParameter}";
+                $"選択中: {selectedAssignment.SwitchName}\nカテゴリ: {categoryTextSingle}\n動作: {selectedAssignment.SelectedActionName}\n対応: {statusTextSingle}\nパラメータ: {singleParameter}";
         }
 
         private void RefreshKeyboardButtons()
@@ -371,12 +465,44 @@ namespace YMMKeyboardPlugin.Views
 
             SaveCurrentSelection();
 
+            selectedActionDefinition = GetSelectedDefinition();
             if (!IsComboMode && selectedAssignment is not null)
-                selectedAssignment.SelectedActionName = MappingConverter.NormalizeActionName(ActionComboBox.SelectedItem as string);
+            {
+                if (selectedActionDefinition is not null)
+                {
+                    selectedAssignment.SelectedActionName = selectedActionDefinition.DisplayName;
+                    selectedAssignment.SelectedActionCategory = selectedActionDefinition.Category.ToString();
+                    selectedAssignment.SelectedActionId = selectedActionDefinition.Id;
+                }
+            }
 
             UpdateSelectionHint();
             UpdateYmmtParameterUi();
             RefreshKeyboardButtons();
+        }
+
+        private void CategoryComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isUpdatingSelection)
+                return;
+
+            var categoryName = CategoryComboBox.SelectedItem as string;
+            if (string.IsNullOrWhiteSpace(categoryName))
+                return;
+
+            var category = ActionCatalog.ParseCategory(categoryName);
+            isUpdatingSelection = true;
+            try
+            {
+                LoadActionsForCategory(category);
+            }
+            finally
+            {
+                isUpdatingSelection = false;
+            }
+
+            UpdateSelectionHint();
+            UpdateYmmtParameterUi();
         }
 
         private void ParameterTextBox_OnTextChanged(object sender, TextChangedEventArgs e)
@@ -402,7 +528,7 @@ namespace YMMKeyboardPlugin.Views
                     return;
 
                 MappingConverter.ExecuteAction(
-                    ActionComboBox.SelectedItem as string ?? MappingConverter.NoneActionName,
+                    GetSelectedDefinition()?.DisplayName ?? MappingConverter.NoneActionName,
                     GetEditedParameter(),
                     SwitchLayout.NormalizeCombination(selectedCombination),
                     currentScope);
@@ -413,7 +539,7 @@ namespace YMMKeyboardPlugin.Views
                 return;
 
             MappingConverter.ExecuteAction(
-                ActionComboBox.SelectedItem as string ?? MappingConverter.NoneActionName,
+                GetSelectedDefinition()?.DisplayName ?? MappingConverter.NoneActionName,
                 GetEditedParameter(),
                 selectedAssignment.SwitchName,
                 currentScope);
@@ -467,7 +593,7 @@ namespace YMMKeyboardPlugin.Views
             isUpdatingSelection = true;
             try
             {
-                var selectedAction = ActionComboBox.SelectedItem as string;
+                var selectedAction = GetSelectedDefinition()?.DisplayName ?? ActionComboBox.SelectedItem?.ToString();
                 var isYmmtAction = string.Equals(
                     MappingConverter.NormalizeActionName(selectedAction),
                     MappingConverter.LoadYmmtCatalogActionName,

@@ -1,0 +1,188 @@
+using System.IO;
+using System.Text.Json;
+using YMMKeyboardPlugin.Actions;
+using YMMKeyboardPlugin.Models;
+using YMMKeyboardPlugin.Services;
+using Xunit;
+
+namespace YMMKeyboardPlugin.Tests;
+
+public sealed class ActionTestWizardTests : IDisposable
+{
+    private readonly string tempRoot;
+    private readonly Func<string> previousResultsResolver;
+
+    public ActionTestWizardTests()
+    {
+        tempRoot = Path.Combine(Path.GetTempPath(), "YMMKeyboardPlugin.Tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempRoot);
+        previousResultsResolver = ActionTestResultStore.ResultsDirectoryPathResolver;
+        ActionTestResultStore.ResultsDirectoryPathResolver = () => tempRoot;
+    }
+
+    public void Dispose()
+    {
+        ActionTestResultStore.ResultsDirectoryPathResolver = previousResultsResolver;
+
+        try
+        {
+            if (Directory.Exists(tempRoot))
+                Directory.Delete(tempRoot, recursive: true);
+        }
+        catch
+        {
+        }
+    }
+
+    [Fact]
+    public void Scenarios_are_ordered_for_manual_verification_priority()
+    {
+        var scenarios = ActionTestScenarioFactory.CreateScenarios();
+        var expectedOrder = new[]
+        {
+            "timeline.play",
+            "timeline.stop",
+            "timeline.seek.plus-frame",
+            "timeline.seek.minus-frame",
+            "timeline.go-start",
+            "timeline.go-end",
+            "timeline.zoom-in",
+            "timeline.zoom-out",
+            "item.copy",
+            "item.paste",
+            "item.delete",
+            "item.parameter.adjust.x.plus10",
+            "item.parameter.adjust.y.plus10",
+            "item.parameter.adjust.scale.plus10",
+            "item.parameter.adjust.opacity.plus10",
+            "item.parameter.adjust.rotation.plus10",
+            "item.parameter.adjust.speed.plus10",
+            "item.parameter.adjust.layer.plus10",
+            "item.parameter.adjust.startframe.plus10",
+            "item.parameter.adjust.endframe.plus10",
+            "item.parameter.adjust.length.plus10",
+            "item.parameter.adjust.volume.plus10",
+            "shortcut.send.tap.single",
+            "shortcut.send.tap.ctrl",
+            "shortcut.send.tap.shift",
+            "shortcut.send.tap.alt",
+            "shortcut.send.sequence",
+            "shortcut.send.keydown",
+            "shortcut.send.keyup",
+            "other.key-a",
+            "other.space",
+            "template.load",
+            "other.test-event",
+            "timeline.toggle-play",
+            "timeline.seek.plus-seconds",
+            "timeline.seek.minus-seconds",
+            "timeline.next-item",
+            "timeline.prev-item",
+            "timeline.selection-start",
+            "timeline.selection-end",
+            "timeline.layer-up",
+            "timeline.layer-down",
+            "item.duplicate",
+            "item.split",
+            "item.move-front",
+            "item.move-back",
+            "item.layer-up",
+            "item.layer-down",
+            "item.enable-toggle",
+            "item.lock-toggle",
+            "item.length-extend",
+            "item.length-shrink",
+        };
+
+        Assert.Equal(expectedOrder, scenarios.Select(s => s.ScenarioId));
+        Assert.DoesNotContain(scenarios, scenario => scenario.ActionId.StartsWith("diagnostics.", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(scenarios, scenario => scenario.ActionId == "other.run-full-action-test");
+    }
+
+    [Fact]
+    public void Item_parameter_scenarios_are_expanded_by_parameter_name()
+    {
+        var scenarios = ActionTestScenarioFactory.CreateScenarios()
+            .Where(scenario => scenario.ActionId == "item.parameter.adjust")
+            .ToList();
+
+        Assert.Equal(new[]
+        {
+            "X",
+            "Y",
+            "Scale",
+            "Opacity",
+            "Rotation",
+            "Speed",
+            "Layer",
+            "StartFrame",
+            "EndFrame",
+            "Length",
+            "Volume",
+        }, scenarios.Select(scenario => scenario.Parameters["ParameterName"]));
+
+        Assert.All(scenarios, scenario =>
+        {
+            Assert.Equal("ItemParameter", scenario.Category);
+            Assert.Equal(ActionImplementationKind.Partial, scenario.ImplementationKind);
+            Assert.Equal("N/A", scenario.CommandStatus);
+            Assert.Equal("Target=SelectedItems, ParameterName=" + scenario.Parameters["ParameterName"] + ", Operation=Add, Value=10", scenario.ParameterSummary);
+        });
+    }
+
+    [Fact]
+    public void Shortcut_send_expands_into_multiple_manual_verification_scenarios()
+    {
+        var scenarios = ActionTestScenarioFactory.CreateScenarios()
+            .Where(scenario => scenario.ActionId == "shortcut.send")
+            .ToList();
+
+        Assert.Equal(7, scenarios.Count);
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.single" && scenario.Parameters["Mode"] == "Tap");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.ctrl" && scenario.Parameters["Gesture"] == "Ctrl+S");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.shift" && scenario.Parameters["Gesture"] == "Shift+S");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.alt" && scenario.Parameters["Gesture"] == "Alt+S");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.sequence" && scenario.Parameters["Mode"] == "Sequence");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keydown" && scenario.Parameters["Mode"] == "Down");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keyup" && scenario.Parameters["Mode"] == "Up");
+    }
+
+    [Fact]
+    public void Result_store_saves_scenario_id_action_id_and_user_memo()
+    {
+        var run = ActionTestResultStore.CreateRun("1.2.3", "4.5.6");
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "item.parameter.adjust.x.plus10",
+            ActionId = "item.parameter.adjust",
+            DisplayName = "X",
+            Category = "ItemParameter",
+            ImplementationKind = ActionImplementationKind.Partial.ToString(),
+            CommandStatus = "N/A",
+            Result = ActionTestResultOutcome.Success.ToString(),
+            UserMemo = "changed X by +10",
+            StartedAt = DateTimeOffset.Parse("2026-06-22T12:00:00+09:00"),
+            FinishedAt = DateTimeOffset.Parse("2026-06-22T12:00:05+09:00"),
+            ElapsedSeconds = 5,
+            ExecutionStatus = "Succeeded",
+            ExecutionMessage = "X updated",
+            ParametersJson = """{"Target":"SelectedItems","ParameterName":"X","Operation":"Add","Value":"10"}""",
+        });
+
+        var jsonPath = ActionTestResultStore.Save(run);
+        var mdPath = Path.ChangeExtension(jsonPath, ".md");
+
+        Assert.True(File.Exists(jsonPath));
+        Assert.True(File.Exists(mdPath));
+
+        var saved = JsonSerializer.Deserialize<ActionTestRun>(File.ReadAllText(jsonPath));
+        Assert.NotNull(saved);
+        Assert.Single(saved!.Results);
+
+        var entry = saved.Results[0];
+        Assert.Equal("item.parameter.adjust.x.plus10", entry.ScenarioId);
+        Assert.Equal("item.parameter.adjust", entry.ActionId);
+        Assert.Equal("changed X by +10", entry.UserMemo);
+        Assert.Equal(ActionTestResultOutcome.Success.ToString(), entry.Result);
+    }
+}

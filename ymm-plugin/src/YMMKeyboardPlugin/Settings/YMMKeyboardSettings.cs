@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using YMMKeyboardPlugin.Logging;
+using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Mapping;
 using YMMKeyboardPlugin.Models;
 using YMMKeyboardPlugin.Key;
@@ -16,6 +17,8 @@ namespace YMMKeyboardPlugin.Settings
     public class ButtonConfig
     {
         [DataMember] public string ActionName { get; set; } = MappingConverter.NoneActionName;
+        [DataMember] public string ActionCategory { get; set; } = string.Empty;
+        [DataMember] public string ActionId { get; set; } = string.Empty;
         [DataMember] public string Parameter { get; set; } = string.Empty;
     }
 
@@ -31,11 +34,13 @@ namespace YMMKeyboardPlugin.Settings
         private const int DefaultRotarySensitivity = 2;
         private const string SettingsDirectoryName = "settings";
         private const string SettingsFileName = "YMMKeyboardSettings.json";
+        private const int CurrentSettingsVersion = 2;
         private static readonly object saveLock = new();
         private static readonly JsonSerializerOptions jsonSerializerOptions = new()
         {
             WriteIndented = true,
         };
+        public static Func<string> SettingsDirectoryPathResolver { get; set; } = ResolveSettingsDirectoryPath;
         private static bool hasShownLoadError;
         private static bool hasShownSaveError;
         private static bool runtimeLoggingEnabledCache;
@@ -273,6 +278,9 @@ namespace YMMKeyboardPlugin.Settings
                 if (data is null)
                     return;
 
+                if (data.SettingsVersion <= 0)
+                    data.SettingsVersion = 1;
+
                 PortName = data.PortName ?? string.Empty;
                 ConnectionMode = data.ConnectionMode;
                 HidVendorIdHex = data.HidVendorIdHex ?? string.Empty;
@@ -287,6 +295,7 @@ namespace YMMKeyboardPlugin.Settings
                 UiComboButtonConfigs = data.UiComboButtonConfigs ?? new();
                 DeviceButtonConfigs = data.DeviceButtonConfigs ?? new();
                 DeviceComboButtonConfigs = data.DeviceComboButtonConfigs ?? new();
+                MigrateSettings(data.SettingsVersion);
                 NormalizeSettings();
                 runtimeLoggingEnabledCache = RuntimeLoggingEnabled;
             }
@@ -323,6 +332,7 @@ namespace YMMKeyboardPlugin.Settings
 
                     data = new PersistedSettings
                     {
+                        SettingsVersion = CurrentSettingsVersion,
                         PortName = PortName,
                         ConnectionMode = ConnectionMode,
                         HidVendorIdHex = HidVendorIdHex,
@@ -402,6 +412,11 @@ namespace YMMKeyboardPlugin.Settings
 
         private string GetSettingsDirectoryPath()
         {
+            return SettingsDirectoryPathResolver();
+        }
+
+        private static string ResolveSettingsDirectoryPath()
+        {
             var assemblyDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)
                 ?? AppContext.BaseDirectory;
             return Path.Combine(assemblyDirectory, SettingsDirectoryName);
@@ -441,7 +456,7 @@ namespace YMMKeyboardPlugin.Settings
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
-                DeviceButtonConfigs = DeviceButtonConfigs
+            DeviceButtonConfigs = DeviceButtonConfigs
                 .Where(pair => IsValidUid(pair.Key))
                 .ToDictionary(pair => pair.Key.Trim().ToLowerInvariant(), pair => pair.Value, StringComparer.OrdinalIgnoreCase);
 
@@ -453,8 +468,8 @@ namespace YMMKeyboardPlugin.Settings
                 .Where(pair => !string.IsNullOrWhiteSpace(pair.Key))
                 .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
 
-            NormalizeActionNames(UiButtonConfigs);
-            NormalizeActionNames(UiComboButtonConfigs);
+            NormalizeActionConfigs(UiButtonConfigs);
+            NormalizeActionConfigs(UiComboButtonConfigs);
 
             foreach (var item in SwitchLayout.All)
                 EnsureUiDefault(item.SwitchName);
@@ -463,19 +478,39 @@ namespace YMMKeyboardPlugin.Settings
             {
                 EnsureDeviceDefaults(uid);
                 EnsureDeviceComboStore(uid);
-                NormalizeActionNames(DeviceButtonConfigs[uid]);
-                NormalizeActionNames(DeviceComboButtonConfigs[uid]);
+                NormalizeActionConfigs(DeviceButtonConfigs[uid]);
+                NormalizeActionConfigs(DeviceComboButtonConfigs[uid]);
             }
 
             runtimeLoggingEnabledCache = RuntimeLoggingEnabled;
         }
 
-        private static void NormalizeActionNames(Dictionary<string, ButtonConfig> configs)
+        private static void NormalizeActionConfigs(Dictionary<string, ButtonConfig> configs)
         {
             foreach (var pair in configs)
             {
-                pair.Value.ActionName = MappingConverter.NormalizeActionName(pair.Value.ActionName);
+                NormalizeButtonConfig(pair.Value);
             }
+        }
+
+        private static void NormalizeButtonConfig(ButtonConfig config)
+        {
+            config.ActionName = MappingConverter.NormalizeActionName(config.ActionName);
+
+            if (string.Equals(config.ActionName, MappingConverter.NoneActionName, StringComparison.OrdinalIgnoreCase))
+            {
+                config.ActionCategory = string.Empty;
+                config.ActionId = string.Empty;
+                return;
+            }
+
+            var definition = ActionCatalog.Resolve(config) ?? ActionCatalog.FindByLegacyName(config.ActionName);
+            if (definition is null)
+                return;
+
+            config.ActionCategory = definition.Category.ToString();
+            config.ActionId = definition.Id;
+            config.ActionName = definition.DisplayName;
         }
 
         private static bool IsValidUid(string? uid)
@@ -549,6 +584,8 @@ namespace YMMKeyboardPlugin.Settings
                 pair => new ButtonConfig
                 {
                     ActionName = pair.Value.ActionName,
+                    ActionCategory = pair.Value.ActionCategory,
+                    ActionId = pair.Value.ActionId,
                     Parameter = pair.Value.Parameter,
                 },
                 StringComparer.OrdinalIgnoreCase);
@@ -565,6 +602,7 @@ namespace YMMKeyboardPlugin.Settings
 
         private class PersistedSettings
         {
+            public int SettingsVersion { get; set; } = CurrentSettingsVersion;
             public string? PortName { get; set; }
             public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Com;
             public string? HidVendorIdHex { get; set; }
@@ -579,6 +617,15 @@ namespace YMMKeyboardPlugin.Settings
             public Dictionary<string, ButtonConfig>? UiComboButtonConfigs { get; set; }
             public Dictionary<string, Dictionary<string, ButtonConfig>>? DeviceButtonConfigs { get; set; }
             public Dictionary<string, Dictionary<string, ButtonConfig>>? DeviceComboButtonConfigs { get; set; }
+        }
+
+        private void MigrateSettings(int settingsVersion)
+        {
+            if (settingsVersion >= CurrentSettingsVersion)
+                return;
+
+            PluginLogger.Info("YMMKeyboardSettings", $"Migrating settings from v{settingsVersion} to v{CurrentSettingsVersion}.");
+            SaveToPluginDirectory();
         }
     }
 }

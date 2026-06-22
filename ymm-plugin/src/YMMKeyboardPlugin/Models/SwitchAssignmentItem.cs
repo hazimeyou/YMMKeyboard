@@ -8,6 +8,8 @@ namespace YMMKeyboardPlugin.Models
     public class SwitchAssignmentItem : INotifyPropertyChanged
     {
         private string selectedActionName = MappingConverter.NoneActionName;
+        private string selectedActionCategory = string.Empty;
+        private string selectedActionId = string.Empty;
         private string parameter = string.Empty;
 
         public string SwitchName { get; init; } = string.Empty;
@@ -23,6 +25,32 @@ namespace YMMKeyboardPlugin.Models
 
                 selectedActionName = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedActionName)));
+            }
+        }
+
+        public string SelectedActionCategory
+        {
+            get => selectedActionCategory;
+            set
+            {
+                if (selectedActionCategory == value)
+                    return;
+
+                selectedActionCategory = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedActionCategory)));
+            }
+        }
+
+        public string SelectedActionId
+        {
+            get => selectedActionId;
+            set
+            {
+                if (selectedActionId == value)
+                    return;
+
+                selectedActionId = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectedActionId)));
             }
         }
 

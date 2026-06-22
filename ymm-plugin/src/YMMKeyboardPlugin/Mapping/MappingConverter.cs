@@ -23,17 +23,11 @@ namespace YMMKeyboardPlugin.Mapping
 
         private static IReadOnlyList<string> BuildAvailableActions()
         {
-            var actions = new List<string>
-            {
-                NoneActionName,
-                PlusSeekFrameActionName,
-                MinusSeekFrameActionName,
-                LoadYmmtCatalogActionName,
-                KeyAActionName,
-                SpaceActionName,
-            };
-
-            return actions;
+            return ActionCatalog.Definitions
+                .Select(def => def.DisplayName)
+                .Prepend(NoneActionName)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public static void ExecuteUiSwitch(string switchName)
@@ -66,148 +60,58 @@ namespace YMMKeyboardPlugin.Mapping
 
         public static void ExecuteAction(string actionName, string? parameter, string switchName, string sourceName, KeyEvent? input = null)
         {
-            actionName = NormalizeActionName(actionName);
-            var frameCount = ParseFrameCount(parameter);
+            var config = new YMMKeyboardPlugin.Settings.ButtonConfig
+            {
+                ActionName = NormalizeActionName(actionName),
+                Parameter = parameter ?? string.Empty,
+            };
+
+            if (input is not null)
+                InputDiagnostics.RecordMacroResolved(input, config.ActionName, 1, string.IsNullOrWhiteSpace(config.ActionName) ? "noop" : "resolved");
+
+            ExecuteConfiguredAction(config, switchName, sourceName, input);
+        }
+
+        public static ActionExecutionResult ExecuteConfiguredAction(YMMKeyboardPlugin.Settings.ButtonConfig config, string switchName, string sourceName, KeyEvent? input = null)
+        {
+            var normalized = NormalizeActionName(config.ActionName);
+            config.ActionName = normalized;
+
+            if (string.IsNullOrWhiteSpace(normalized) || string.Equals(normalized, NoneActionName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (input is not null)
+                    InputDiagnostics.RecordDispatchSkipped(input, "none", "noop", $"switch={switchName}", "no action configured");
+                return ActionExecutionResult.Skipped("no action configured");
+            }
 
             if (input is not null)
             {
-                InputDiagnostics.RecordMacroResolved(input, actionName, 1, string.IsNullOrWhiteSpace(actionName) ? "noop" : "resolved");
+                InputDiagnostics.RecordDispatchPrepared(input, "action", normalized, $"switch={switchName}; parameter={config.Parameter ?? "(null)"}");
             }
 
-            switch (actionName)
+            var result = ActionExecutorRegistry.Execute(config, switchName, sourceName, input);
+            if (input is not null)
             {
-                case TestEventActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "message-box", nameof(TestEvent.Execute), $"switch={switchName}; parameter={parameter ?? "(null)"}");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "message-box",
-                        nameof(TestEvent.Execute),
-                        $"switch={switchName}; parameter={parameter ?? "(null)"}",
-                        () => TestEvent.Execute($"{switchName} ({sourceName})", parameter));
-                    break;
-                case PlusSeekFrameActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "seek-frame", nameof(KeyboardAction.PlusSeekFrame), $"frameCount={frameCount}");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "seek-frame",
-                        nameof(KeyboardAction.PlusSeekFrame),
-                        $"frameCount={frameCount}",
-                        () => KeyboardAction.PlusSeekFrame(frameCount));
-                    break;
-                case MinusSeekFrameActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "seek-frame", nameof(KeyboardAction.MinusSeekFrame), $"frameCount={frameCount}");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "seek-frame",
-                        nameof(KeyboardAction.MinusSeekFrame),
-                        $"frameCount={frameCount}",
-                        () => KeyboardAction.MinusSeekFrame(frameCount));
-                    break;
-                case LoadYmmtCatalogActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "catalog-load", nameof(LoadYmmtCatalogAction.Execute), $"switch={switchName}; parameter={parameter ?? "(null)"}");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "catalog-load",
-                        nameof(LoadYmmtCatalogAction.Execute),
-                        $"switch={switchName}; parameter={parameter ?? "(null)"}",
-                        () => LoadYmmtCatalogAction.Execute($"{switchName} ({sourceName})", parameter));
-                    break;
-                case KeyAActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "key-input", nameof(WindowsInputSender.SendKeyTap), "vk=41");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "key-input",
-                        nameof(WindowsInputSender.SendKeyTap),
-                        "vk=41",
-                        () => WindowsInputSender.SendKeyTap(0x41));
-                    break;
-                case SpaceActionName:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchPrepared(input, "key-input", nameof(WindowsInputSender.SendKeyTap), "vk=20");
-                    ExecuteAndRecordDispatch(
-                        input,
-                        "key-input",
-                        nameof(WindowsInputSender.SendKeyTap),
-                        "vk=20",
-                        () => WindowsInputSender.SendKeyTap(0x20));
-                    break;
-                case NoneActionName:
-                case "":
-                case null:
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchSkipped(input, "none", "noop", $"switch={switchName}", "no action configured");
-                    break;
-                default:
-                    if (warnedUnknownActions.Add(actionName))
-                        PluginLogger.Warn("MappingConverter", $"Unsupported action was ignored: {actionName}");
-                    if (input is not null)
-                        InputDiagnostics.RecordDispatchSkipped(input, "unsupported", actionName, $"switch={switchName}; parameter={parameter ?? "(null)"}", "unsupported action");
-                    break;
-            }
-        }
-
-        private static void ExecuteAndRecordDispatch(KeyEvent? input, string dispatchType, string target, string payloadSummary, Action action)
-        {
-            try
-            {
-                action();
-                if (input is not null)
-                    InputDiagnostics.RecordDispatchExecuted(input, dispatchType, target, payloadSummary, "completed");
-            }
-            catch (Exception ex)
-            {
-                PluginLogger.Error("MappingConverter", $"Dispatch execution failed. target={target}; payload={payloadSummary}", ex);
-                if (input is null)
-                    YMMKeyboardLogger.Error("Exception", $"Dispatch execution failed. target={target}; payload={payloadSummary}", ex);
-                if (input is not null)
-                    InputDiagnostics.RecordDispatchFailed(input, dispatchType, target, payloadSummary, "exception", ex);
-            }
-        }
-
-        private static void ExecuteAndRecordDispatch(KeyEvent? input, string dispatchType, string target, string payloadSummary, Func<bool> action)
-        {
-            try
-            {
-                var success = action();
-                if (input is null)
-                    return;
-
-                if (success)
-                {
-                    InputDiagnostics.RecordDispatchExecuted(input, dispatchType, target, payloadSummary, "completed");
-                }
+                if (result.Succeeded)
+                    InputDiagnostics.RecordDispatchExecuted(input, "action", normalized, $"switch={switchName}; parameter={config.Parameter ?? "(null)"}", result.Message);
                 else
-                {
-                    var detail = target == nameof(WindowsInputSender.SendKeyTap)
-                        ? WindowsInputSender.LastFailureDetail ?? $"{target} returned false."
-                        : $"{target} returned false.";
-                    InputDiagnostics.RecordDispatchFailed(input, dispatchType, target, payloadSummary, "returned-false", new InvalidOperationException(detail));
-                }
+                    InputDiagnostics.RecordDispatchFailed(input, "action", normalized, $"switch={switchName}; parameter={config.Parameter ?? "(null)"}", result.Status.ToString(), result.Exception ?? new InvalidOperationException(result.Message));
             }
-            catch (Exception ex)
-            {
-                PluginLogger.Error("MappingConverter", $"Dispatch execution failed. target={target}; payload={payloadSummary}", ex);
-                if (input is null)
-                    YMMKeyboardLogger.Error("Exception", $"Dispatch execution failed. target={target}; payload={payloadSummary}", ex);
-                if (input is not null)
-                    InputDiagnostics.RecordDispatchFailed(input, dispatchType, target, payloadSummary, "exception", ex);
-            }
-        }
 
-        private static int ParseFrameCount(string? parameter)
-        {
-            return int.TryParse(parameter, out var frames) && frames > 0 ? frames : 1;
+            if (!result.Succeeded && warnedUnknownActions.Add(normalized))
+                PluginLogger.Warn("MappingConverter", $"Action execution returned {result.Status}: {normalized}");
+
+            return result;
         }
 
         public static string NormalizeActionName(string? actionName)
         {
             if (string.IsNullOrWhiteSpace(actionName))
                 return NoneActionName;
+
+            var resolvedLegacy = ActionCatalog.FindByLegacyName(actionName.Trim());
+            if (resolvedLegacy is not null)
+                return resolvedLegacy.DisplayName;
 
             return actionName.Trim() switch
             {
@@ -218,8 +122,10 @@ namespace YMMKeyboardPlugin.Mapping
                 "テスト本番削除" => TestEventActionName, // 旧設定との互換
                 "シークバーを進める" => PlusSeekFrameActionName,
                 "PlusSeekFrame" => PlusSeekFrameActionName,
+                "1フレーム進む" => "1フレーム進む",
                 "シークバーを戻す" => MinusSeekFrameActionName,
                 "MinusSeekFrame" => MinusSeekFrameActionName,
+                "1フレーム戻る" => "1フレーム戻る",
                 "YMMT読み込み" => LoadYmmtCatalogActionName,
                 "ymmt読み込み" => LoadYmmtCatalogActionName,
                 "LoadYmmtCatalog" => LoadYmmtCatalogActionName,
