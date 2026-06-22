@@ -185,4 +185,39 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Equal("changed X by +10", entry.UserMemo);
         Assert.Equal(ActionTestResultOutcome.Success.ToString(), entry.Result);
     }
+
+    [Theory]
+    [InlineData(ActionTestResultOutcome.Success)]
+    [InlineData(ActionTestResultOutcome.Failure)]
+    [InlineData(ActionTestResultOutcome.Skipped)]
+    [InlineData(ActionTestResultOutcome.Unconfirmed)]
+    public void Result_store_persists_all_outcomes(ActionTestResultOutcome outcome)
+    {
+        var run = ActionTestResultStore.CreateRun();
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = $"scenario.{outcome}",
+            ActionId = "item.parameter.adjust",
+            DisplayName = "X",
+            Category = "ItemParameter",
+            ImplementationKind = ActionImplementationKind.Partial.ToString(),
+            CommandStatus = "N/A",
+            Result = outcome.ToString(),
+            UserMemo = $"memo-{outcome}",
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+            ElapsedSeconds = 1,
+            ExecutionStatus = "Executed",
+            ExecutionMessage = "ok",
+            ParametersJson = "{}",
+        });
+
+        var jsonPath = ActionTestResultStore.Save(run);
+        var saved = JsonSerializer.Deserialize<ActionTestRun>(File.ReadAllText(jsonPath));
+
+        Assert.NotNull(saved);
+        Assert.Single(saved!.Results);
+        Assert.Equal(outcome.ToString(), saved.Results[0].Result);
+        Assert.Equal($"memo-{outcome}", saved.Results[0].UserMemo);
+    }
 }
