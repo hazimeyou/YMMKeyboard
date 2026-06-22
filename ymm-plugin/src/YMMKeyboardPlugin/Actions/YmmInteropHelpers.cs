@@ -1,11 +1,10 @@
 using System.Collections;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using YMMKeyboardPlugin.Logging;
-using YMMKeyboardPlugin.Models;
 
 namespace YMMKeyboardPlugin.Actions;
 
@@ -115,7 +114,7 @@ public static class YmmInteropHelpers
     public static IReadOnlyList<object> GetTargetItems(string target)
     {
         var items = new List<object>();
-        var timeline = KeyboardAction.TimelineInstance;
+        var timeline = YMMKeyboardPlugin.Actions.KeyboardAction.TimelineInstance;
         if (timeline is null)
             return items;
 
@@ -163,7 +162,7 @@ public static class YmmInteropHelpers
 
     public static string DescribeTimelinePosition()
     {
-        var timeline = KeyboardAction.TimelineInstance;
+        var timeline = YMMKeyboardPlugin.Actions.KeyboardAction.TimelineInstance;
         if (timeline is null)
             return "timeline unavailable";
 
@@ -190,7 +189,7 @@ public static class YmmInteropHelpers
     public static bool TryGetTimelineFrameRate(out double fps)
     {
         fps = 0;
-        var timeline = KeyboardAction.TimelineInstance;
+        var timeline = YMMKeyboardPlugin.Actions.KeyboardAction.TimelineInstance;
         if (timeline is null)
             return false;
 
@@ -224,11 +223,12 @@ public static class YmmInteropHelpers
         var list = items?.Where(item => item is not null).ToList() ?? new List<object>();
         if (list.Count == 0)
         {
-            message = "選択アイテムがありません。";
+            message = "No selected items.";
             return false;
         }
 
         var updated = 0;
+        var failureMessages = new List<string>();
         foreach (var item in list)
         {
             if (TryAdjustNumericMember(item, parameterName, operation, value, out var itemMessage))
@@ -237,12 +237,13 @@ public static class YmmInteropHelpers
                 continue;
             }
 
+            failureMessages.Add($"{item.GetType().Name}: {itemMessage}");
             PluginLogger.Warn("YmmInteropHelpers", $"Parameter update skipped: {item.GetType().FullName} / {parameterName} / {itemMessage}");
         }
 
         message = updated > 0
             ? $"updated={updated}/{list.Count}"
-            : $"no matching parameter: {parameterName}";
+            : $"No property matched: {parameterName}{(failureMessages.Count > 0 ? $" ({string.Join("; ", failureMessages)})" : string.Empty)}";
         return updated > 0;
     }
 
@@ -293,13 +294,30 @@ public static class YmmInteropHelpers
     private static bool TryAdjustNumericMember(object target, string parameterName, string operation, double delta, out string message)
     {
         message = string.Empty;
+        string? matchedCandidate = null;
+        string? matchedTypeName = null;
+        string? matchedFailure = null;
+
         foreach (var candidateName in GetCandidateMemberNames(parameterName))
         {
-            if (TryAdjustMemberByName(target, candidateName, operation, delta, out message))
+            if (TryAdjustMemberByName(target, candidateName, operation, delta, out message, out var matchedMember, out var candidateTypeName))
                 return true;
+
+            if (matchedMember && matchedCandidate is null)
+            {
+                matchedCandidate = candidateName;
+                matchedTypeName = candidateTypeName;
+                matchedFailure = message;
+            }
         }
 
-        message = "member not found";
+        if (matchedCandidate is not null)
+        {
+            message = $"Property found but update failed: {matchedCandidate} ({matchedTypeName ?? "unknown"}) - {matchedFailure}";
+            return false;
+        }
+
+        message = $"No property matched: {parameterName}";
         return false;
     }
 
@@ -323,14 +341,20 @@ public static class YmmInteropHelpers
         };
     }
 
-    private static bool TryAdjustMemberByName(object target, string memberName, string operation, double delta, out string message)
+    private static bool TryAdjustMemberByName(object target, string memberName, string operation, double delta, out string message, out bool matchedMember, out string matchedMemberTypeName)
     {
         message = string.Empty;
+        matchedMember = false;
+        matchedMemberTypeName = string.Empty;
+
         var type = target.GetType();
         var bindingFlags = BindingFlags.Public | BindingFlags.Instance;
+
         var prop = type.GetProperty(memberName, bindingFlags | BindingFlags.IgnoreCase);
         if (prop is not null)
         {
+            matchedMember = true;
+            matchedMemberTypeName = prop.PropertyType.Name;
             if (TryAdjustProperty(target, prop, operation, delta, out message))
                 return true;
         }
@@ -338,11 +362,15 @@ public static class YmmInteropHelpers
         var field = type.GetField(memberName, bindingFlags | BindingFlags.IgnoreCase);
         if (field is not null)
         {
+            matchedMember = true;
+            matchedMemberTypeName = field.FieldType.Name;
             if (TryAdjustField(target, field, operation, delta, out message))
                 return true;
         }
 
-        message = "property not found";
+        if (!matchedMember)
+            message = "property not found";
+
         return false;
     }
 
@@ -390,7 +418,9 @@ public static class YmmInteropHelpers
             return true;
         }
 
-        message = "not numeric";
+        message = prop.PropertyType.Name is "Animation"
+            ? "animation update unavailable"
+            : "not numeric";
         return false;
     }
 
@@ -413,7 +443,7 @@ public static class YmmInteropHelpers
         message = string.Empty;
         foreach (var memberName in new[] { "Value", "CurrentValue", "InitialValue", "FixedValue", "BaseValue", "RawValue" })
         {
-            if (TryAdjustMemberByName(target, memberName, operation, delta, out message))
+            if (TryAdjustMemberByName(target, memberName, operation, delta, out message, out _, out _))
                 return true;
         }
 
@@ -428,9 +458,7 @@ public static class YmmInteropHelpers
         var bindingFlags = BindingFlags.Public | BindingFlags.Instance;
         foreach (var prop in target.GetType().GetProperties(bindingFlags))
         {
-            if (!prop.CanRead)
-                continue;
-            if (prop.GetIndexParameters().Length > 0)
+            if (!prop.CanRead || prop.GetIndexParameters().Length > 0)
                 continue;
 
             var current = prop.GetValue(target);

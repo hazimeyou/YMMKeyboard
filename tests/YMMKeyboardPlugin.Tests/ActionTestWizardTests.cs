@@ -148,7 +148,7 @@ public sealed class ActionTestWizardTests : IDisposable
     }
 
     [Fact]
-    public void Result_store_saves_scenario_id_action_id_and_user_memo()
+    public void Result_store_saves_scenario_id_action_id_and_user_result()
     {
         var run = ActionTestResultStore.CreateRun("1.2.3", "4.5.6");
         run.Results.Add(new ActionTestResultEntry
@@ -160,6 +160,7 @@ public sealed class ActionTestWizardTests : IDisposable
             ImplementationKind = ActionImplementationKind.Partial.ToString(),
             CommandStatus = "N/A",
             Result = ActionTestResultOutcome.Success.ToString(),
+            UserResult = ActionTestResultOutcome.Success.ToString(),
             UserMemo = "changed X by +10",
             StartedAt = DateTimeOffset.Parse("2026-06-22T12:00:00+09:00"),
             FinishedAt = DateTimeOffset.Parse("2026-06-22T12:00:05+09:00"),
@@ -190,6 +191,7 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Equal("item.parameter.adjust", entry.ActionId);
         Assert.Equal("changed X by +10", entry.UserMemo);
         Assert.Equal(ActionTestResultOutcome.Success.ToString(), entry.Result);
+        Assert.Equal(ActionTestResultOutcome.Success.ToString(), entry.UserResult);
         Assert.Equal("Succeeded", entry.ExecutionResult);
         Assert.Equal("ItemParameterActionExecutor", entry.ExecutorName);
         Assert.Equal("X", entry.ResolvedPropertyName);
@@ -212,6 +214,7 @@ public sealed class ActionTestWizardTests : IDisposable
             ImplementationKind = ActionImplementationKind.Partial.ToString(),
             CommandStatus = "N/A",
             Result = outcome.ToString(),
+            UserResult = outcome.ToString(),
             UserMemo = $"memo-{outcome}",
             StartedAt = DateTimeOffset.Now,
             FinishedAt = DateTimeOffset.Now.AddSeconds(1),
@@ -230,23 +233,25 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.NotNull(saved);
         Assert.Single(saved!.Results);
         Assert.Equal(outcome.ToString(), saved.Results[0].Result);
+        Assert.Equal(outcome.ToString(), saved.Results[0].UserResult);
         Assert.Equal($"memo-{outcome}", saved.Results[0].UserMemo);
         Assert.Equal("Executed", saved.Results[0].ExecutionResult);
     }
 
     [Fact]
-    public void Markdown_includes_failure_section()
+    public void Markdown_includes_execution_mismatch_and_failure_sections()
     {
         var run = ActionTestResultStore.CreateRun();
         run.Results.Add(new ActionTestResultEntry
         {
             ScenarioId = "scenario.failure",
             ActionId = "timeline.play",
-            DisplayName = "再生",
+            DisplayName = "蜀咲函",
             Category = "Timeline",
             ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "Confirmed",
             Result = ActionTestResultOutcome.Failure.ToString(),
+            UserResult = ActionTestResultOutcome.Failure.ToString(),
             UserMemo = "failed",
             StartedAt = DateTimeOffset.Now,
             FinishedAt = DateTimeOffset.Now.AddSeconds(1),
@@ -258,13 +263,36 @@ public sealed class ActionTestWizardTests : IDisposable
             LogFilePath = "C:/temp/YMMKeyboard.log",
             ParametersJson = "{}",
         });
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "scenario.manual-fail",
+            ActionId = "shortcut.send",
+            DisplayName = "A",
+            Category = "Shortcut",
+            ImplementationKind = ActionImplementationKind.Shortcut.ToString(),
+            CommandStatus = "N/A",
+            Result = ActionTestResultOutcome.Failure.ToString(),
+            UserResult = ActionTestResultOutcome.Failure.ToString(),
+            UserMemo = "manual fail",
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+            ElapsedSeconds = 1,
+            ExecutionResult = "Succeeded",
+            ExecutionStatus = "Succeeded",
+            ExecutionMessage = "Shortcut key sent: A",
+            ExecutorName = "ShortcutActionExecutor",
+            LogFilePath = "C:/temp/YMMKeyboard.log",
+            ParametersJson = "{}",
+        });
 
         var jsonPath = ActionTestResultStore.Save(run);
         var mdPath = Path.ChangeExtension(jsonPath, ".md");
         var markdown = File.ReadAllText(mdPath);
 
         Assert.Contains("## 失敗項目", markdown);
+        Assert.Contains("## 実行成功だが手動判定は失敗", markdown);
         Assert.Contains("scenario.failure", markdown);
+        Assert.Contains("scenario.manual-fail", markdown);
         Assert.Contains("Timeline command unavailable", markdown);
     }
 }

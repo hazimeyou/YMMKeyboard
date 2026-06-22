@@ -9,6 +9,7 @@ public sealed class ActionTestResultEntry
     public string ImplementationKind { get; init; } = string.Empty;
     public string CommandStatus { get; init; } = string.Empty;
     public string Result { get; set; } = string.Empty;
+    public string UserResult { get; set; } = string.Empty;
     public string UserMemo { get; set; } = string.Empty;
     public DateTimeOffset StartedAt { get; init; }
     public DateTimeOffset FinishedAt { get; set; }

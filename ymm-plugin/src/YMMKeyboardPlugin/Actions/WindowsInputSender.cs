@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
-using WpfKey = System.Windows.Input.Key;
 using System.Windows.Input;
+using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Logging;
 
 namespace YMMKeyboardPlugin.Actions;
@@ -10,7 +10,6 @@ internal static class WindowsInputSender
     private const uint InputKeyboard = 1;
     private const uint KeyeventfKeyup = 0x0002;
     private const uint KeyeventfScancode = 0x0008;
-    private const uint KeyeventfExtendedkey = 0x0001;
 
     public static string? LastFailureDetail { get; private set; }
 
@@ -47,39 +46,33 @@ internal static class WindowsInputSender
         return SendInputs(CreateKeyInput(virtualKey, keyUp: true));
     }
 
-    public static bool SendShortcutTap(IEnumerable<ushort> virtualKeys)
+    public static bool SendShortcutTap(ShortcutKeyStroke gesture)
     {
         LastFailureDetail = null;
-        var keys = virtualKeys.Where(vk => vk != 0).Distinct().ToArray();
-        if (keys.Length == 0)
+
+        var inputs = new List<INPUT>();
+        foreach (var modifier in GetModifierVirtualKeys(gesture.Modifiers))
+            inputs.Add(CreateKeyInput(modifier, keyUp: false));
+
+        if (gesture.VirtualKey == 0)
         {
-            LastFailureDetail = "No virtual keys were provided.";
+            LastFailureDetail = "No virtual key was provided.";
             return false;
         }
 
-        var inputs = new List<INPUT>();
-        foreach (var modifier in keys.Take(keys.Length - 1))
-            inputs.Add(CreateKeyInput(modifier, keyUp: false));
+        inputs.Add(CreateKeyInput(gesture.VirtualKey, keyUp: false));
+        inputs.Add(CreateKeyInput(gesture.VirtualKey, keyUp: true));
 
-        inputs.Add(CreateKeyInput(keys[^1], keyUp: false));
-        inputs.Add(CreateKeyInput(keys[^1], keyUp: true));
-
-        for (var i = keys.Length - 2; i >= 0; i--)
-            inputs.Add(CreateKeyInput(keys[i], keyUp: true));
+        foreach (var modifier in GetModifierVirtualKeys(gesture.Modifiers).Reverse())
+            inputs.Add(CreateKeyInput(modifier, keyUp: true));
 
         return SendInputs(inputs.ToArray());
     }
 
-    public static bool SendShortcutTap(KeyGesture gesture)
-    {
-        var keys = ConvertGestureToVirtualKeys(gesture);
-        return SendShortcutTap(keys);
-    }
-
-    public static bool SendShortcutSequence(IEnumerable<KeyGesture> gestures)
+    public static bool SendShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures)
     {
         LastFailureDetail = null;
-        var list = gestures.Where(g => g.Key != WpfKey.None).ToList();
+        var list = gestures.Where(g => g.VirtualKey != 0).ToList();
         if (list.Count == 0)
         {
             LastFailureDetail = "No shortcut gestures were provided.";
@@ -95,9 +88,9 @@ internal static class WindowsInputSender
         return true;
     }
 
-    public static bool TryParseGesture(string? gestureText, out KeyGesture? gesture, out string error)
+    public static bool TryParseShortcutKeyStroke(string? gestureText, out ShortcutKeyStroke gesture, out string error)
     {
-        gesture = null;
+        gesture = default;
         error = string.Empty;
 
         if (string.IsNullOrWhiteSpace(gestureText))
@@ -115,6 +108,7 @@ internal static class WindowsInputSender
 
         ModifierKeys modifiers = ModifierKeys.None;
         WpfKey? key = null;
+
         foreach (var part in parts)
         {
             switch (part.Trim().ToLowerInvariant())
@@ -150,7 +144,14 @@ internal static class WindowsInputSender
             return false;
         }
 
-        gesture = new KeyGesture(key.Value, modifiers);
+        var virtualKey = (ushort)KeyInterop.VirtualKeyFromKey(key.Value);
+        if (virtualKey == 0)
+        {
+            error = $"Unsupported key: {key}";
+            return false;
+        }
+
+        gesture = new ShortcutKeyStroke(virtualKey, modifiers);
         return true;
     }
 
@@ -193,28 +194,25 @@ internal static class WindowsInputSender
         return true;
     }
 
-    private static IEnumerable<ushort> ConvertGestureToVirtualKeys(KeyGesture gesture)
+    private static IEnumerable<ushort> GetModifierVirtualKeys(ModifierKeys modifiers)
     {
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Control))
+        if (modifiers.HasFlag(ModifierKeys.Control))
             yield return 0x11;
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Shift))
+        if (modifiers.HasFlag(ModifierKeys.Shift))
             yield return 0x10;
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Alt))
+        if (modifiers.HasFlag(ModifierKeys.Alt))
             yield return 0x12;
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Windows))
+        if (modifiers.HasFlag(ModifierKeys.Windows))
             yield return 0x5B;
-
-        var virtualKey = (ushort)KeyInterop.VirtualKeyFromKey(gesture.Key);
-        if (virtualKey != 0)
-            yield return virtualKey;
     }
 
     private static bool TryParseKey(string value, out WpfKey key)
     {
-            if (Enum.TryParse(value, ignoreCase: true, out key))
-                return true;
+        if (Enum.TryParse(value, ignoreCase: true, out key))
+            return true;
 
-        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) && ushort.TryParse(value[2..], System.Globalization.NumberStyles.HexNumber, null, out var virtualKey))
+        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) &&
+            ushort.TryParse(value[2..], System.Globalization.NumberStyles.HexNumber, null, out var virtualKey))
         {
             key = KeyInterop.KeyFromVirtualKey(virtualKey);
             return key != WpfKey.None;

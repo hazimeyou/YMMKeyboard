@@ -1,5 +1,3 @@
-using System.Windows.Input;
-
 namespace YMMKeyboardPlugin.Actions;
 
 public interface IShortcutSender
@@ -8,6 +6,6 @@ public interface IShortcutSender
     bool SendKeyTap(ushort virtualKey);
     bool SendKeyDown(ushort virtualKey);
     bool SendKeyUp(ushort virtualKey);
-    bool SendShortcutTap(KeyGesture gesture);
-    bool SendShortcutSequence(IEnumerable<KeyGesture> gestures);
+    bool SendShortcutTap(ShortcutKeyStroke gesture);
+    bool SendShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures);
 }

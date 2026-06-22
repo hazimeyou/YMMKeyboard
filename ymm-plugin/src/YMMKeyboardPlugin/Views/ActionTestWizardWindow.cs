@@ -899,6 +899,7 @@ public sealed class ActionTestWizardWindow : Window
             return;
 
         currentEntry.Result = outcome.ToString();
+        currentEntry.UserResult = outcome.ToString();
         currentEntry.UserMemo = memoTextBox.Text;
         if (currentEntry.FinishedAt == default)
             currentEntry.FinishedAt = DateTimeOffset.Now;
@@ -1071,6 +1072,9 @@ public sealed class ActionTestWizardWindow : Window
         {
             if (string.IsNullOrWhiteSpace(entry.ScenarioId))
                 continue;
+
+            if (string.IsNullOrWhiteSpace(entry.UserResult))
+                entry.UserResult = entry.Result;
 
             resultEntriesByScenarioId[entry.ScenarioId] = entry;
         }

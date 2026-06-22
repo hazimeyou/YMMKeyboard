@@ -4,47 +4,51 @@
 
 - 2026-06-22
 
-## 環境
+## Environment
 
 - YMM4: `ゆっくりMovieMaker v4.53.0.5 Lite`
-- 選択中アイテム型: `YukkuriMovieMaker.Project.Items.TextItem`
+- Selected item type: `YukkuriMovieMaker.Project.Items.TextItem`
 
-## 参照ログ
+## Latest analyzed result
 
-- `ActionTest_20260622_191956.json`
-- `ActionTest_20260622_191956.md`
+- JSON: `ActionTest_20260622_213901.json`
+- Markdown: `ActionTest_20260622_213901.md`
 
-## 集計
+## Summary
 
-- 成功: 8
-- 失敗: 31
-- スキップ: 13
-- 未確認: 0
-- 部分成功: 6 相当
+- Success: 27
+- Failure: 19
+- Skipped: 4
+- Unconfirmed: 2
+- Partial Success: 16
 
-## 見えた傾向
+## What is working
 
-- `timeline.seek.plus-frame` / `timeline.seek.minus-frame` は安定して成功しました。
-- `timeline.play` / `timeline.stop` / `timeline.go-start` / `timeline.go-end` / `timeline.zoom-in` / `timeline.zoom-out` は command binding の状態に依存しやすく、実行メッセージも不足していました。
-- `item.parameter.adjust` のうち `Layer` / `StartFrame` / `EndFrame` / `Length` は成功しました。
-- `item.parameter.adjust` の `X` / `Y` / `Scale` / `Opacity` / `Rotation` / `Speed` / `Volume` は `Animation` 型の安全更新が必要でした。
-- `shortcut.send.tap.single` は単独キーの扱いが不十分でした。
+- All confirmed command actions passed.
+- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in the latest manual run.
+- `item.parameter.adjust` works for `Layer`, `StartFrame`, and `EndFrame`.
+- The test wizard now stores `UserResult` separately from `ExecutionResult`.
 
-## 今回の修正
+## What still needs attention
 
-- 総合検証ウィザード実行前に YMM4 main window を activate するようにしました。
-- ショートカット単独キー送信を追加しました。
-- ItemParameter で汎用 numeric member fallback を追加しました。
-- Action 実行結果の詳細ログを保存するようにしました。
-- Markdown に失敗項目一覧を追加しました。
+- `Shortcut` actions now use the Windows input sender path directly, without `KeyGesture`.
+- `item.parameter.adjust` still needs more runtime confirmation for `Y`, `Scale`, `Opacity`, `Rotation`, `Speed`, `Length`, and `Volume` on item types other than the current confirmed path.
+- `Volume` is item-type dependent.
+- Some `Partial` actions remain fallback-based by design.
 
-## まだ Partial のまま残る理由
+## Log interpretation
 
-- `timeline.toggle-play` は command 候補は確認できていますが、CanExecute や状態依存があるため Partial のままです。
-- `item.duplicate` は `コピー -> 貼り付け` fallback で対応しています。
-- `Animation` 型の更新は内部構造に依存しすぎない範囲でしか触っていません。
+- `ExecutionResult` means what the executor returned.
+- `UserResult` means what the tester selected in the wizard.
+- When `ExecutionResult = Succeeded` and `UserResult = Failure`, the code ran but the visible effect was not confirmed.
 
-## 既知の制限
+## Known limitations
 
-- YMM4 の前面状態や選択状態により、同じ action でも結果が変わることがあります。
-- Diagnostics 系は総合動作検証の対象外です。
+- Diagnostics actions are excluded from the full wizard.
+- Some actions are context-sensitive in YMM4 and may require the editor to be foreground.
+- `Animation`-typed members should only be adjusted through the safe reflection path.
+
+## Notes for maintainers
+
+- Keep `docs/action-list.md`, the wizard docs, and the result-store format in sync with `ActionCatalog`.
+- If the scenario order changes, update the scenario-factory tests at the same time.

@@ -1,5 +1,4 @@
 using System.Windows.Input;
-using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Logging;
 using YMMKeyboardPlugin.Models;
 
@@ -33,23 +32,22 @@ public sealed class ShortcutActionExecutor : IActionExecutor
         if (mode.Equals("sequence", StringComparison.OrdinalIgnoreCase))
             return ExecuteSequence(gestures);
 
-        if (!TryParseShortcutKeyGesture(gestureText, out var key, out var modifiers, out var parseError))
+        if (!WindowsInputSender.TryParseShortcutKeyStroke(gestureText, out var stroke, out var parseError))
             return ActionExecutionResult.Failed(parseError);
 
-        var isKeyTapOnly = modifiers == ModifierKeys.None;
         var success = mode.ToLowerInvariant() switch
         {
-            "down" => ShortcutSender.SendKeyDown((ushort)KeyInterop.VirtualKeyFromKey(key)),
-            "up" => ShortcutSender.SendKeyUp((ushort)KeyInterop.VirtualKeyFromKey(key)),
-            _ when isKeyTapOnly => ShortcutSender.SendKeyTap((ushort)KeyInterop.VirtualKeyFromKey(key)),
-            _ => ShortcutSender.SendShortcutTap(new KeyGesture(key, modifiers)),
+            "down" => ShortcutSender.SendKeyDown(stroke.VirtualKey),
+            "up" => ShortcutSender.SendKeyUp(stroke.VirtualKey),
+            _ when !stroke.HasModifiers => ShortcutSender.SendKeyTap(stroke.VirtualKey),
+            _ => ShortcutSender.SendShortcutTap(stroke),
         };
 
         if (!success)
             return BuildFailure("Shortcut key send failed.");
 
-        var tapMessage = isKeyTapOnly && mode.Equals("tap", StringComparison.OrdinalIgnoreCase)
-            ? $"Shortcut key sent: {key}"
+        var tapMessage = !stroke.HasModifiers && mode.Equals("tap", StringComparison.OrdinalIgnoreCase)
+            ? $"Shortcut key sent: {KeyInterop.KeyFromVirtualKey(stroke.VirtualKey)}"
             : "Shortcut key sent.";
         var result = ActionExecutionResult.Success(tapMessage, ActionImplementationKind.Shortcut);
         result.ExecutorName = nameof(ShortcutActionExecutor);
@@ -73,12 +71,12 @@ public sealed class ShortcutActionExecutor : IActionExecutor
     {
         foreach (var gesturePart in gestures)
         {
-            if (!TryParseShortcutKeyGesture(gesturePart, out var key, out var modifiers, out var error))
+            if (!WindowsInputSender.TryParseShortcutKeyStroke(gesturePart, out var stroke, out var error))
                 return ActionExecutionResult.Failed(error);
 
-            var success = modifiers == ModifierKeys.None
-                ? ShortcutSender.SendKeyTap((ushort)KeyInterop.VirtualKeyFromKey(key))
-                : ShortcutSender.SendShortcutTap(new KeyGesture(key, modifiers));
+            var success = stroke.HasModifiers
+                ? ShortcutSender.SendShortcutTap(stroke)
+                : ShortcutSender.SendKeyTap(stroke.VirtualKey);
 
             if (!success)
                 return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
@@ -100,87 +98,4 @@ public sealed class ShortcutActionExecutor : IActionExecutor
         return failed;
     }
 
-    private static bool TryParseShortcutKeyGesture(string gestureText, out WpfKey key, out ModifierKeys modifiers, out string error)
-    {
-        key = WpfKey.None;
-        modifiers = ModifierKeys.None;
-        error = string.Empty;
-
-        if (string.IsNullOrWhiteSpace(gestureText))
-        {
-            error = "Gesture is empty.";
-            return false;
-        }
-
-        var parts = gestureText.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 0)
-        {
-            error = "Gesture is empty.";
-            return false;
-        }
-
-        foreach (var part in parts)
-        {
-            switch (part.Trim().ToLowerInvariant())
-            {
-                case "ctrl":
-                case "control":
-                    modifiers |= ModifierKeys.Control;
-                    continue;
-                case "shift":
-                    modifiers |= ModifierKeys.Shift;
-                    continue;
-                case "alt":
-                    modifiers |= ModifierKeys.Alt;
-                    continue;
-                case "win":
-                case "windows":
-                    modifiers |= ModifierKeys.Windows;
-                    continue;
-            }
-
-            if (!TryParseKey(part, out key))
-            {
-                error = $"Unknown key: {part}";
-                return false;
-            }
-        }
-
-        if (key == WpfKey.None)
-        {
-            error = "No key specified.";
-            return false;
-        }
-
-        return true;
-    }
-
-    private static bool TryParseKey(string value, out WpfKey key)
-    {
-        if (Enum.TryParse(value, ignoreCase: true, out key))
-            return true;
-
-        if (value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) && ushort.TryParse(value[2..], System.Globalization.NumberStyles.HexNumber, null, out var virtualKey))
-        {
-            key = KeyInterop.KeyFromVirtualKey(virtualKey);
-            return key != WpfKey.None;
-        }
-
-        var converter = new KeyConverter();
-        try
-        {
-            if (converter.ConvertFromString(value) is WpfKey parsed)
-            {
-                key = parsed;
-                return true;
-            }
-        }
-        catch
-        {
-            // ignore
-        }
-
-        key = WpfKey.None;
-        return false;
-    }
 }
