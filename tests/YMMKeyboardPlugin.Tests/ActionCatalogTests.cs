@@ -111,42 +111,21 @@ public class ActionCatalogTests
             if (!line.StartsWith("|", StringComparison.Ordinal))
                 continue;
 
-            var cells = line.Split('|', StringSplitOptions.TrimEntries);
-            if (cells.Length < 8)
+            var backtickedValues = Regex.Matches(line, @"`([^`]+)`")
+                .Select(match => match.Groups[1].Value)
+                .ToArray();
+
+            if (backtickedValues.Length < 3)
                 continue;
 
-            if (!TryExtractBacktickedValue(cells[2], out var actionId))
-                continue;
-
+            var actionId = backtickedValues[0];
             rows[actionId] = new ActionListRow(
                 actionId,
-                UnwrapBackticks(cells[3]),
-                UnwrapBackticks(cells[4]));
+                backtickedValues[1],
+                backtickedValues[2]);
         }
 
         return rows;
-    }
-
-    private static bool TryExtractBacktickedValue(string value, out string result)
-    {
-        var match = Regex.Match(value, @"`([^`]+)`");
-        if (!match.Success)
-        {
-            result = string.Empty;
-            return false;
-        }
-
-        result = match.Groups[1].Value;
-        return true;
-    }
-
-    private static string UnwrapBackticks(string value)
-    {
-        var trimmed = value.Trim();
-        if (trimmed.Length >= 2 && trimmed.StartsWith('`') && trimmed.EndsWith('`'))
-            return trimmed[1..^1];
-
-        return trimmed;
     }
 
     private sealed record ActionListRow(string ActionId, string ImplementationKind, string CommandStatus);

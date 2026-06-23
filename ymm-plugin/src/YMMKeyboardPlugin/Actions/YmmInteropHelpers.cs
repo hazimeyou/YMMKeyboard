@@ -90,6 +90,48 @@ public static class YmmInteropHelpers
         }
     }
 
+    public static bool TryActivateMainWindow(out string detail)
+    {
+        detail = string.Empty;
+        try
+        {
+            var window = Application.Current?.MainWindow;
+            if (window is null)
+            {
+                detail = "main window unavailable";
+                return false;
+            }
+
+            if (window.WindowState == WindowState.Minimized)
+                window.WindowState = WindowState.Normal;
+
+            window.Activate();
+            window.Focus();
+            detail = $"{window.GetType().Name} / {window.Title}";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            detail = ex.Message;
+            return false;
+        }
+    }
+
+    public static bool TryEnsureYmmForeground(out string detail)
+    {
+        if (IsYmmForeground(out detail))
+            return true;
+
+        if (!TryActivateMainWindow(out var activateDetail))
+        {
+            detail = $"foreground unavailable; activation failed: {activateDetail}";
+            return false;
+        }
+
+        detail = $"foreground activated: {activateDetail}";
+        return true;
+    }
+
     public static IReadOnlyList<string> GetMainWindowCommandNames()
     {
         var names = new List<string>();
@@ -384,6 +426,9 @@ public static class YmmInteropHelpers
         }
 
         var current = prop.GetValue(target);
+        if (IsAnimationType(prop.PropertyType) && current is not null && TryAdjustAnimationValue(current, operation, delta, out message))
+            return true;
+
         if (TryConvertAndApply(current, prop.PropertyType, operation, delta, out var newValue))
         {
             if (!prop.CanWrite)
@@ -422,6 +467,46 @@ public static class YmmInteropHelpers
             ? "animation update unavailable"
             : "not numeric";
         return false;
+    }
+
+    private static bool TryAdjustAnimationValue(object animation, string operation, double delta, out string message)
+    {
+        message = string.Empty;
+        var type = animation.GetType();
+        var addMethod = type.GetMethod("AddToEachValues", BindingFlags.Public | BindingFlags.Instance, [typeof(double)]);
+        if (addMethod is null)
+        {
+            message = "animation update unavailable";
+            return false;
+        }
+
+        var signedDelta = operation.Trim().ToLowerInvariant() switch
+        {
+            "subtract" or "sub" or "remove" => -delta,
+            "set" => delta,
+            _ => delta,
+        };
+
+        try
+        {
+            addMethod.Invoke(animation, [signedDelta]);
+            message = $"animation values adjusted by {signedDelta}";
+            return true;
+        }
+        catch (Exception ex)
+        {
+            var effectiveException = ex is TargetInvocationException { InnerException: Exception innerException }
+                ? innerException
+                : ex;
+            message = effectiveException.Message;
+            return false;
+        }
+    }
+
+    private static bool IsAnimationType(Type type)
+    {
+        return string.Equals(type.FullName, "YukkuriMovieMaker.Commons.Animation", StringComparison.Ordinal)
+            || string.Equals(type.Name, "Animation", StringComparison.Ordinal);
     }
 
     private static bool TryAdjustField(object target, FieldInfo field, string operation, double delta, out string message)

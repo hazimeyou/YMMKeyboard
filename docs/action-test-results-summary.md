@@ -1,8 +1,8 @@
 # Action Test Results Summary
 
-## 実施日
+## Date
 
-- 2026-06-22
+- 2026-06-23
 
 ## Environment
 
@@ -11,44 +11,46 @@
 
 ## Latest analyzed result
 
-- JSON: `ActionTest_20260622_213901.json`
-- Markdown: `ActionTest_20260622_213901.md`
+- JSON: `ActionTest_20260623_211809.json`
+- Markdown: `ActionTest_20260623_211809.md`
 
 ## Summary
 
-- Success: 27
-- Failure: 19
-- Skipped: 4
-- Unconfirmed: 2
-- Partial Success: 16
+- Success: 30
+- Failure: 22
+- Skipped: 0
+- Unconfirmed: 0
+- Partial Success: 17
 
-## What is working
+## What is confirmed
 
-- All confirmed command actions passed.
-- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in the latest manual run.
-- `item.parameter.adjust` works for `Layer`, `StartFrame`, and `EndFrame`.
-- The test wizard now stores `UserResult` separately from `ExecutionResult`.
+- All `Command` actions passed.
+- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in the latest real-device run.
+- `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
+- The wizard stores both `ExecutionResult` and `UserResult`.
+- `shortcut.send` now uses the same Windows input sender path as `other.key-a` and `other.space`.
 
-## What still needs attention
+## What still needs real-device confirmation
 
-- `Shortcut` actions now use the Windows input sender path directly, without `KeyGesture`.
-- `item.parameter.adjust` still needs more runtime confirmation for `Y`, `Scale`, `Opacity`, `Rotation`, `Speed`, `Length`, and `Volume` on item types other than the current confirmed path.
+- `item.parameter.adjust` on `Y`, `Scale`, `Opacity`, and `Rotation` now uses the safe `Animation.AddToEachValues(double)` path, but it still needs manual confirmation on more item types.
 - `Volume` is item-type dependent.
+- Shortcut actions may still depend on YMM4 focus, selection state, and the current UI context.
 - Some `Partial` actions remain fallback-based by design.
 
 ## Log interpretation
 
-- `ExecutionResult` means what the executor returned.
-- `UserResult` means what the tester selected in the wizard.
-- When `ExecutionResult = Succeeded` and `UserResult = Failure`, the code ran but the visible effect was not confirmed.
+- `ExecutionResult` means the executor output status.
+- `UserResult` means the manual verdict selected in the wizard.
+- If `ExecutionResult = Succeeded` and `UserResult = Failure`, the code ran, but the visible effect was not confirmed.
 
 ## Known limitations
 
 - Diagnostics actions are excluded from the full wizard.
-- Some actions are context-sensitive in YMM4 and may require the editor to be foreground.
-- `Animation`-typed members should only be adjusted through the safe reflection path.
+- `Animation`-typed members are updated only through the safe reflection path.
+- `Volume` may not exist on every item type.
+- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on the app context.
 
 ## Notes for maintainers
 
-- Keep `docs/action-list.md`, the wizard docs, and the result-store format in sync with `ActionCatalog`.
-- If the scenario order changes, update the scenario-factory tests at the same time.
+- Keep `docs/action-list.md`, `docs/action-test-wizard.md`, and the result-store format aligned with `ActionCatalog`.
+- Update the scenario-factory tests if the wizard order changes.

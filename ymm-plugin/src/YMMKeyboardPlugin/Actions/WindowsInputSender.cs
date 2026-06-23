@@ -16,6 +16,7 @@ internal static class WindowsInputSender
     public static bool SendKeyTap(ushort virtualKey)
     {
         LastFailureDetail = null;
+        PluginLogger.Info("WindowsInputSender", $"KeyTap start: vk=0x{virtualKey:X2}");
         var inputs = new[]
         {
             CreateKeyInput(virtualKey, keyUp: false),
@@ -31,24 +32,28 @@ internal static class WindowsInputSender
             return false;
         }
 
+        PluginLogger.Info("WindowsInputSender", $"KeyTap sent: vk=0x{virtualKey:X2}");
         return true;
     }
 
     public static bool SendKeyDown(ushort virtualKey)
     {
         LastFailureDetail = null;
+        PluginLogger.Info("WindowsInputSender", $"KeyDown start: vk=0x{virtualKey:X2}");
         return SendInputs(CreateKeyInput(virtualKey, keyUp: false));
     }
 
     public static bool SendKeyUp(ushort virtualKey)
     {
         LastFailureDetail = null;
+        PluginLogger.Info("WindowsInputSender", $"KeyUp start: vk=0x{virtualKey:X2}");
         return SendInputs(CreateKeyInput(virtualKey, keyUp: true));
     }
 
     public static bool SendShortcutTap(ShortcutKeyStroke gesture)
     {
         LastFailureDetail = null;
+        PluginLogger.Info("WindowsInputSender", $"ShortcutTap start: vk=0x{gesture.VirtualKey:X2}, modifiers={gesture.Modifiers}");
 
         var inputs = new List<INPUT>();
         foreach (var modifier in GetModifierVirtualKeys(gesture.Modifiers))
@@ -66,7 +71,10 @@ internal static class WindowsInputSender
         foreach (var modifier in GetModifierVirtualKeys(gesture.Modifiers).Reverse())
             inputs.Add(CreateKeyInput(modifier, keyUp: true));
 
-        return SendInputs(inputs.ToArray());
+        var success = SendInputs(inputs.ToArray());
+        if (success)
+            PluginLogger.Info("WindowsInputSender", $"ShortcutTap sent: vk=0x{gesture.VirtualKey:X2}, modifiers={gesture.Modifiers}");
+        return success;
     }
 
     public static bool SendShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures)
@@ -79,12 +87,14 @@ internal static class WindowsInputSender
             return false;
         }
 
+        PluginLogger.Info("WindowsInputSender", $"ShortcutSequence start: {string.Join(", ", list.Select(g => $"0x{g.VirtualKey:X2}/{g.Modifiers}"))}");
         foreach (var gesture in list)
         {
             if (!SendShortcutTap(gesture))
                 return false;
         }
 
+        PluginLogger.Info("WindowsInputSender", $"ShortcutSequence sent: count={list.Count}");
         return true;
     }
 
@@ -191,6 +201,7 @@ internal static class WindowsInputSender
             return false;
         }
 
+        PluginLogger.Info("WindowsInputSender", $"SendInput sent: count={inputs.Length}");
         return true;
     }
 

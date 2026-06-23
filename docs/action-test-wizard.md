@@ -1,7 +1,7 @@
 # Action Test Wizard
 
 `other.run-full-action-test` opens the full action test wizard.
-The wizard walks through the actions registered in `ActionCatalog` in a manual-verification-friendly order.
+The wizard walks through the current `ActionCatalog` in a manual-verification-friendly order.
 
 ## Start
 
@@ -23,7 +23,7 @@ The wizard walks through the actions registered in `ActionCatalog` in a manual-v
 - Notes
 - Result buttons
 - Memo field
-- Previous / Next / Save / Interrupt
+- Previous / Next / Interrupt / Save
 
 ## Result storage
 
@@ -53,14 +53,11 @@ Each session saves:
 
 - `ExecutionResult` is the executor output status.
 - `UserResult` is the manual verdict selected in the wizard.
-- A row can show `ExecutionResult = Succeeded` and `UserResult = Failure` when the code ran, but the manual observation did not confirm the effect.
+- A row can show `ExecutionResult = Succeeded` and `UserResult = Failure` when the code ran, but the visible effect was not confirmed.
 
-The Markdown report has a dedicated section for that case:
+The Markdown report includes:
 
 - `## 実行成功だが手動判定は失敗`
-
-It also has a general failure section:
-
 - `## 失敗項目`
 
 ## Memo field
@@ -102,8 +99,8 @@ Diagnostics actions are excluded from the full verification flow:
 
 - Some `Partial` actions rely on fallback commands or YMM4 context.
 - `Animation`-typed item parameters are updated only within the safe reflection path.
-- `Volume` may not exist on every item type.
-- Shortcut actions can still depend on YMM4 foreground and focus state.
+- `Volume` may not exist on every item.
+- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on focus and editor state.
 
 ## Log locations
 

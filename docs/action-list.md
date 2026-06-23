@@ -1,60 +1,64 @@
-﻿# YMMKeyboard Action List
+# YMMKeyboard Action List
 
-This document summarizes the action surface currently registered in `ActionCatalog` and the executor kind used by each action.
+This document mirrors the current `ActionCatalog` and the executor behavior used by the plugin.
 
-Definitions:
+## Legend
 
-- `ImplementationKind`: code path used by the executor
-- `CommandStatus`: confidence level for command binding lookup
-- `Confirmed`: verified command binding exists in YMM4 v4.53.0.5 Lite
-- `Fallback`: a fallback command candidate exists
-- `N/A`: not command-based
+- `ImplementationKind`
+  - `Command`: uses a confirmed YMM command binding
+  - `DirectApi`: uses a direct API or direct plugin call
+  - `Shortcut`: sends keyboard input through the Windows input sender
+  - `Partial`: uses a fallback path, reflection, or only works in limited contexts
+- `CommandStatus`
+  - `Confirmed`: confirmed in YMM4 v4.53.0.5 Lite
+  - `Fallback`: a fallback command candidate exists
+  - `N/A`: not command-based
 
 ## Timeline
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `timeline.play` | `Command` | `Confirmed` | Confirmed command: `蜀咲函/荳譎ょ●豁｢` | - |
-| Action | `timeline.stop` | `Command` | `Confirmed` | Confirmed command: `蛛懈ｭ｢` | - |
-| Action | `timeline.seek.plus-frame` | `Command` | `Confirmed` | Direct command seek by frame | - |
-| Action | `timeline.seek.minus-frame` | `Command` | `Confirmed` | Direct command seek by frame | - |
-| Action | `timeline.go-start` | `Command` | `Confirmed` | Confirmed command: `蜍慕判縺ｮ蜈磯ｭ縺ｫ遘ｻ蜍描 | - |
-| Action | `timeline.go-end` | `Command` | `Confirmed` | Confirmed command: `蜍慕判縺ｮ譛ｫ蟆ｾ縺ｫ遘ｻ蜍描 | - |
-| Action | `timeline.zoom-in` | `Command` | `Confirmed` | Confirmed command: `繧ｿ繧､繝繝ｩ繧､繝ｳ繧呈僑螟ｧ` | - |
-| Action | `timeline.zoom-out` | `Command` | `Confirmed` | Confirmed command: `繧ｿ繧､繝繝ｩ繧､繝ｳ繧堤ｸｮ蟆汁 | - |
-| Action | `timeline.toggle-play` | `Partial` | `Fallback` | Fallback command exists, but action remains `Partial` | - |
-| Action | `timeline.seek.plus-seconds` | `Partial` | `N/A` | Uses direct API fallback when command is unavailable | - |
-| Action | `timeline.seek.minus-seconds` | `Partial` | `N/A` | Uses direct API fallback when command is unavailable | - |
-| Action | `timeline.next-item` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `timeline.prev-item` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `timeline.selection-start` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `timeline.selection-end` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `timeline.layer-up` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `timeline.layer-down` | `Partial` | `Fallback` | Fallback command candidate only | - |
+| `timeline.play` | `Command` | `Confirmed` | Confirmed command: `再生/一時停止` |
+| `timeline.stop` | `Command` | `Confirmed` | Confirmed command: `停止` |
+| `timeline.toggle-play` | `Partial` | `Fallback` | Fallback command exists, but the action remains partial |
+| `timeline.seek.plus-frame` | `Command` | `Confirmed` | Confirmed command: `次のフレームに移動` |
+| `timeline.seek.minus-frame` | `Command` | `Confirmed` | Confirmed command: `前のフレームに移動` |
+| `timeline.seek.plus-seconds` | `Partial` | `N/A` | Converts seconds to frames and uses the timeline seek fallback path |
+| `timeline.seek.minus-seconds` | `Partial` | `N/A` | Converts seconds to frames and uses the timeline seek fallback path |
+| `timeline.go-start` | `Command` | `Confirmed` | Confirmed command: `動画の先頭に移動` |
+| `timeline.go-end` | `Command` | `Confirmed` | Confirmed command: `動画の末尾に移動` |
+| `timeline.next-item` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `timeline.prev-item` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `timeline.selection-start` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `timeline.selection-end` | `Partial` | `Fallback` | Fallback command candidate exists, but it is still partial |
+| `timeline.zoom-in` | `Command` | `Confirmed` | Confirmed command: `タイムラインを拡大` |
+| `timeline.zoom-out` | `Command` | `Confirmed` | Confirmed command: `タイムラインを縮小` |
+| `timeline.layer-up` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `timeline.layer-down` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
 
 ## Item
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `item.delete` | `Command` | `Confirmed` | Confirmed command: `蜑企勁` | - |
-| Action | `item.copy` | `Command` | `Confirmed` | Confirmed command: `繧ｳ繝斐・` | - |
-| Action | `item.paste` | `Command` | `Confirmed` | Confirmed command: `雋ｼ繧贋ｻ倥￠` | - |
-| Action | `item.duplicate` | `Partial` | `Fallback` | Executes `繧ｳ繝斐・ -> 雋ｼ繧贋ｻ倥￠` fallback | - |
-| Action | `item.split` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.move-front` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.move-back` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.layer-up` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.layer-down` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.enable-toggle` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.lock-toggle` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.length-extend` | `Partial` | `Fallback` | Fallback command candidate only | - |
-| Action | `item.length-shrink` | `Partial` | `Fallback` | Fallback command candidate only | - |
+| `item.delete` | `Command` | `Confirmed` | Confirmed command: `削除` |
+| `item.copy` | `Command` | `Confirmed` | Confirmed command: `コピー` |
+| `item.paste` | `Command` | `Confirmed` | Confirmed command: `貼り付け` |
+| `item.duplicate` | `Partial` | `Fallback` | Implemented as `コピー -> 貼り付け` fallback |
+| `item.split` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.move-front` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.move-back` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.layer-up` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.layer-down` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.enable-toggle` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.lock-toggle` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.length-extend` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
+| `item.length-shrink` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
 
 ## Item Parameter
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `item.parameter.adjust` | `Partial` | `N/A` | Reflection-based update on selected items | - |
+| `item.parameter.adjust` | `Partial` | `N/A` | Reflection-based update on the selected items |
 
 Supported parameter names:
 
@@ -72,55 +76,52 @@ Supported parameter names:
 
 Mapping notes:
 
-- `Scale` maps to `Zoom`
-- `Speed` maps to `PlaybackRate`
-- `StartFrame` maps to `Frame`
-- `EndFrame` maps to `Length` by adjusting `Length` relative to `Frame`
+- `Scale` resolves to `Zoom`
+- `Speed` resolves to `PlaybackRate`
+- `StartFrame` resolves to `Frame`
+- `EndFrame` resolves to `Length` and is applied as `Length += delta`
+- `X / Y / Zoom / Opacity / Rotation` are `Animation`-typed on `TextItem`
+- `Animation`-typed members are updated through the safe `AddToEachValues(double)` path when available
 - `Volume` is item-type dependent and may not exist on every item
-- `X / Y / Zoom / Opacity / Rotation` are `Animation`-typed on `TextItem`, so the executor must update them safely
 
 ## Shortcut
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `shortcut.send` | `Shortcut` | `N/A` | Uses `SendInput` through `WindowsInputSender` | - |
-| Action | `other.key-a` | `Shortcut` | `N/A` | Sends `A` using the same input path | - |
-| Action | `other.space` | `Shortcut` | `N/A` | Sends `Space` using the same input path | - |
+| `shortcut.send` | `Shortcut` | `N/A` | Sends keys through `SendInput` via `WindowsInputSender` |
+| `other.key-a` | `Shortcut` | `N/A` | Sends `A` through the same input path |
+| `other.space` | `Shortcut` | `N/A` | Sends `Space` through the same input path |
 
 Shortcut notes:
 
-- `KeyGesture` is not used in the executor anymore
-- Single keys, modifiers, sequence, key down, and key up all use the same Windows input sender path
-- Foreground requirements can be enabled per scenario
+- `KeyGesture` is not used in the executor
+- Single key, modifier key, sequence, key down, and key up all use the same Windows input sender path
+- The executor tries to keep YMM4 foreground when possible before sending input
 
 ## DirectApi
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `template.load` | `DirectApi` | `N/A` | Direct template action | - |
-| Action | `other.test-event` | `DirectApi` | `N/A` | Legacy compatibility test action | - |
-| Action | `other.run-full-action-test` | `DirectApi` | `N/A` | Opens the full action test wizard | - |
+| `template.load` | `DirectApi` | `N/A` | Direct template action |
+| `other.test-event` | `DirectApi` | `N/A` | Legacy compatibility test action |
+| `other.run-full-action-test` | `DirectApi` | `N/A` | Opens the full action test wizard |
 
 ## Diagnostics
 
-Diagnostics actions are excluded from the full action test wizard.
+Diagnostics actions are intentionally excluded from the full action test wizard.
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| Action | `diagnostics.command-list` | `DirectApi` | `N/A` | Logs the command binding list for environment verification | - |
-| Action | `diagnostics.selected-item-type` | `DirectApi` | `N/A` | Logs the selected item type name | - |
-| Action | `diagnostics.selected-item-properties` | `DirectApi` | `N/A` | Logs the selected item public properties | - |
-| Action | `diagnostics.timeline-position` | `DirectApi` | `N/A` | Logs the current timeline position | - |
-| Action | `diagnostics.foreground-state` | `DirectApi` | `N/A` | Logs whether YMM4 is foreground | - |
-
-They are intended for environment verification and implementation investigation.
+| `diagnostics.command-list` | `DirectApi` | `N/A` | Logs the current YMM command list |
+| `diagnostics.selected-item-type` | `DirectApi` | `N/A` | Logs the selected item type name |
+| `diagnostics.selected-item-properties` | `DirectApi` | `N/A` | Logs the selected item public properties |
+| `diagnostics.timeline-position` | `DirectApi` | `N/A` | Logs the current timeline position |
+| `diagnostics.foreground-state` | `DirectApi` | `N/A` | Logs whether YMM4 is foreground |
 
 ## Notes
 
-- `timeline.play` / `timeline.stop` / `timeline.go-start` / `timeline.go-end` / `timeline.zoom-in` / `timeline.zoom-out` / `item.copy` / `item.paste` / `item.delete` were confirmed in YMM4 v4.53.0.5 Lite.
-- `timeline.toggle-play` is still `Partial` even though a fallback command candidate is confirmed.
-- `ExecutionResult` is the executor output status.
-- `UserResult` is the manual test result stored by the wizard.
-- `ActionCatalog` changes should be reflected in this document and in the corresponding tests together.
-
-
+- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in YMM4 v4.53.0.5 Lite.
+- `timeline.toggle-play` has a confirmed fallback command candidate, but the action remains `Partial`.
+- `ExecutionResult` is the executor status saved by the plugin.
+- `UserResult` is the manual result selected in the wizard.
+- Keep this document in sync with `ActionCatalog`, the action test wizard, and the result-store tests.

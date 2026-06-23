@@ -130,25 +130,88 @@ public class ExecutorTests
     }
 
     [Fact]
-    public void ItemParameter_executor_does_not_crash_for_animation_like_property()
+    public void ItemParameter_executor_updates_animation_value_properties()
     {
         var previous = ItemParameterActionExecutor.TargetResolver;
         try
         {
-            ItemParameterActionExecutor.TargetResolver = _ => new object[]
+            var item = new DummyAnimationItem
             {
-                new DummyAnimationItem(),
+                Y = new Animation { Value = 11 },
+                Zoom = new Animation { Value = 12 },
+                Opacity = new Animation { Value = 13 },
+                Rotation = new Animation { Value = 14 },
             };
 
-            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            ItemParameterActionExecutor.TargetResolver = _ => new object[]
+            {
+                item,
+            };
+
+            var yResult = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.ItemParameter.ToString(),
+                ActionId = "item.parameter.adjust",
+                Parameter = "Target=SelectedItems;ParameterName=Y;Operation=Add;Value=10",
+            }, "SW01", "UI");
+
+            var scaleResult = ActionExecutorRegistry.Execute(new ButtonConfig
             {
                 ActionCategory = ActionCategory.ItemParameter.ToString(),
                 ActionId = "item.parameter.adjust",
                 Parameter = "Target=SelectedItems;ParameterName=Scale;Operation=Add;Value=10",
             }, "SW01", "UI");
 
+            var opacityResult = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.ItemParameter.ToString(),
+                ActionId = "item.parameter.adjust",
+                Parameter = "Target=SelectedItems;ParameterName=Opacity;Operation=Add;Value=10",
+            }, "SW01", "UI");
+
+            var rotationResult = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.ItemParameter.ToString(),
+                ActionId = "item.parameter.adjust",
+                Parameter = "Target=SelectedItems;ParameterName=Rotation;Operation=Add;Value=10",
+            }, "SW01", "UI");
+
+            Assert.Equal(ActionExecutionStatus.Succeeded, yResult.Status);
+            Assert.Equal(ActionExecutionStatus.Succeeded, scaleResult.Status);
+            Assert.Equal(ActionExecutionStatus.Succeeded, opacityResult.Status);
+            Assert.Equal(ActionExecutionStatus.Succeeded, rotationResult.Status);
+
+            Assert.Equal(21, item.Y?.Value);
+            Assert.Equal(22, item.Zoom?.Value);
+            Assert.Equal(23, item.Opacity?.Value);
+            Assert.Equal(24, item.Rotation?.Value);
+        }
+        finally
+        {
+            ItemParameterActionExecutor.TargetResolver = previous;
+        }
+    }
+
+    [Fact]
+    public void ItemParameter_executor_reports_animation_update_failure_without_crashing()
+    {
+        var previous = ItemParameterActionExecutor.TargetResolver;
+        try
+        {
+            ItemParameterActionExecutor.TargetResolver = _ => new object[]
+            {
+                new DummyAnimationItem { Y = null },
+            };
+
+            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.ItemParameter.ToString(),
+                ActionId = "item.parameter.adjust",
+                Parameter = "Target=SelectedItems;ParameterName=Y;Operation=Add;Value=10",
+            }, "SW01", "UI");
+
             Assert.Equal(ActionExecutionStatus.Partial, result.Status);
-            Assert.True(result.Succeeded);
+            Assert.Contains("animation update unavailable", result.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -182,13 +245,13 @@ public class ExecutorTests
     }
 
     [Theory]
-    [InlineData("Gesture=Ctrl+S;Mode=Tap", 1, 0)]
-    [InlineData("Gesture=Shift+S;Mode=Tap", 1, 0)]
-    [InlineData("Gesture=A;Mode=Tap", 0, 1)]
-    [InlineData("Gesture=A,Space;Mode=Sequence", 0, 2)]
-    [InlineData("Gesture=A;Mode=Down", 0, 0)]
-    [InlineData("Gesture=A;Mode=Up", 0, 0)]
-    public void Shortcut_executor_uses_injected_sender(string parameter, int expectedShortcutCount, int expectedKeyTapCount)
+    [InlineData("Gesture=Ctrl+S;Mode=Tap", 1, 0, 0, 0)]
+    [InlineData("Gesture=Shift+S;Mode=Tap", 1, 0, 0, 0)]
+    [InlineData("Gesture=A;Mode=Tap", 0, 1, 0, 0)]
+    [InlineData("Gesture=A,Space;Mode=Sequence", 2, 0, 1, 0)]
+    [InlineData("Gesture=A;Mode=Down", 0, 0, 0, 1)]
+    [InlineData("Gesture=A;Mode=Up", 0, 0, 0, 0, 1)]
+    public void Shortcut_executor_uses_injected_sender(string parameter, int expectedShortcutCount, int expectedKeyTapCount, int expectedSequenceCount, int expectedKeyDownCount, int expectedKeyUpCount = 0)
     {
         var previous = ShortcutActionExecutor.ShortcutSender;
         var fake = new FakeShortcutSender();
@@ -206,6 +269,9 @@ public class ExecutorTests
             Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
             Assert.Equal(expectedShortcutCount, fake.Shortcuts.Count);
             Assert.Equal(expectedKeyTapCount, fake.KeyTaps.Count);
+            Assert.Equal(expectedSequenceCount, fake.SequenceCount);
+            Assert.Equal(expectedKeyDownCount, fake.KeyDowns.Count);
+            Assert.Equal(expectedKeyUpCount, fake.KeyUps.Count);
         }
         finally
         {
@@ -252,12 +318,20 @@ public class ExecutorTests
 
     private sealed class DummyAnimationItem
     {
-        public DummyAnimation X { get; set; } = new();
+        public Animation? Y { get; set; }
+        public Animation? Zoom { get; set; }
+        public Animation? Opacity { get; set; }
+        public Animation? Rotation { get; set; }
     }
 
-    private sealed class DummyAnimation
+    private sealed class Animation
     {
-        public string Label { get; set; } = "no numeric value";
+        public double Value { get; set; }
+
+        public void AddToEachValues(double delta)
+        {
+            Value += delta;
+        }
     }
 
     private sealed class DummyLengthItem
@@ -271,6 +345,9 @@ public class ExecutorTests
         public string? LastFailureDetail => null;
         public List<ShortcutKeyStroke> Shortcuts { get; } = new();
         public List<ushort> KeyTaps { get; } = new();
+        public List<ushort> KeyDowns { get; } = new();
+        public List<ushort> KeyUps { get; } = new();
+        public int SequenceCount { get; private set; }
 
         public bool SendKeyTap(ushort virtualKey)
         {
@@ -280,11 +357,13 @@ public class ExecutorTests
 
         public bool SendKeyDown(ushort virtualKey)
         {
+            KeyDowns.Add(virtualKey);
             return true;
         }
 
         public bool SendKeyUp(ushort virtualKey)
         {
+            KeyUps.Add(virtualKey);
             return true;
         }
 
@@ -296,6 +375,7 @@ public class ExecutorTests
 
         public bool SendShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures)
         {
+            SequenceCount++;
             Shortcuts.AddRange(gestures);
             return true;
         }
