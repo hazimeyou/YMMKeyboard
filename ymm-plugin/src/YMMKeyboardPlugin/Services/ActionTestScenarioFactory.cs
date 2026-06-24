@@ -16,6 +16,9 @@ public static class ActionTestScenarioFactory
     };
 
     public static IReadOnlyList<ActionTestScenario> CreateScenarios()
+        => CreateScenarios(Array.Empty<string>());
+
+    public static IReadOnlyList<ActionTestScenario> CreateScenarios(IEnumerable<string> excludedScenarioIds)
     {
         var scenarios = new List<ActionTestScenario>();
 
@@ -55,9 +58,38 @@ public static class ActionTestScenarioFactory
         AddIfExists(scenarios, "item.length-extend");
         AddIfExists(scenarios, "item.length-shrink");
 
+        var excluded = excludedScenarioIds is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : excludedScenarioIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
         return scenarios
             .Where(scenario => !diagnosticsExcludedActionIds.Contains(scenario.ActionId))
+            .Where(scenario => !excluded.Contains(scenario.ScenarioId))
             .ToList();
+    }
+
+    public static HashSet<string> GetSuccessfulScenarioIds(ActionTestRun? latestRun)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (latestRun is null)
+            return result;
+
+        foreach (var entry in latestRun.Results)
+        {
+            if (string.IsNullOrWhiteSpace(entry.ScenarioId))
+                continue;
+
+            var verdict = !string.IsNullOrWhiteSpace(entry.UserResult)
+                ? entry.UserResult
+                : entry.Result;
+
+            if (!string.Equals(verdict, ActionTestResultOutcome.Success.ToString(), StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            result.Add(entry.ScenarioId);
+        }
+
+        return result;
     }
 
     private static void AddShortcutScenarios(ICollection<ActionTestScenario> scenarios)

@@ -71,9 +71,11 @@ public sealed class ActionTestWizardWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         run = ActionTestResultStore.CreateRun();
-        LoadLatestResults();
+        var latestResults = ActionTestResultStore.LoadLatest();
+        var excludedScenarioIds = ActionTestScenarioFactory.GetSuccessfulScenarioIds(latestResults);
+        LoadLatestResults(latestResults);
 
-        foreach (var scenario in ActionTestScenarioFactory.CreateScenarios())
+        foreach (var scenario in ActionTestScenarioFactory.CreateScenarios(excludedScenarioIds))
             scenarioItems.Add(scenario);
 
         Content = BuildRoot();
@@ -1062,9 +1064,8 @@ public sealed class ActionTestWizardWindow : Window
         interruptButton.IsEnabled = !isExecuting;
     }
 
-    private void LoadLatestResults()
+    private void LoadLatestResults(ActionTestRun? latest)
     {
-        var latest = ActionTestResultStore.LoadLatest();
         if (latest is null)
             return;
 

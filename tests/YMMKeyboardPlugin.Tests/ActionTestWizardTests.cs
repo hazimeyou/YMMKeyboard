@@ -100,6 +100,46 @@ public sealed class ActionTestWizardTests : IDisposable
     }
 
     [Fact]
+    public void Successful_scenarios_from_latest_run_are_excluded_from_next_run()
+    {
+        var run = ActionTestResultStore.CreateRun("1.0.0", "4.5.6");
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "timeline.play",
+            ActionId = "timeline.play",
+            DisplayName = "再生",
+            Category = "Timeline",
+            ImplementationKind = ActionImplementationKind.Command.ToString(),
+            CommandStatus = "Confirmed",
+            Result = ActionTestResultOutcome.Success.ToString(),
+            UserResult = ActionTestResultOutcome.Success.ToString(),
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+        });
+        run.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "item.copy",
+            ActionId = "item.copy",
+            DisplayName = "コピー",
+            Category = "Item",
+            ImplementationKind = ActionImplementationKind.Command.ToString(),
+            CommandStatus = "Confirmed",
+            Result = ActionTestResultOutcome.Failure.ToString(),
+            UserResult = ActionTestResultOutcome.Failure.ToString(),
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+        });
+
+        ActionTestResultStore.Save(run);
+        var latest = ActionTestResultStore.LoadLatest();
+        var excluded = ActionTestScenarioFactory.GetSuccessfulScenarioIds(latest);
+        var scenarios = ActionTestScenarioFactory.CreateScenarios(excluded);
+
+        Assert.DoesNotContain(scenarios, scenario => scenario.ScenarioId == "timeline.play");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "item.copy");
+    }
+
+    [Fact]
     public void Item_parameter_scenarios_are_expanded_by_parameter_name()
     {
         var scenarios = ActionTestScenarioFactory.CreateScenarios()

@@ -8,6 +8,7 @@ The wizard walks through the current `ActionCatalog` in a manual-verification-fr
 1. Open YMM4.
 2. Trigger `other.run-full-action-test` from a key assignment or the tool menu.
 3. The wizard opens and loads the latest saved results if they exist.
+4. Scenarios that were marked `Success` in the latest saved run are excluded from the next test list.
 
 ## What the wizard shows
 
@@ -101,6 +102,7 @@ Diagnostics actions are excluded from the full verification flow:
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
 - Shortcut actions try to resolve a confirmed YMM4 shortcut binding first, then fall back to input sending when needed. They still depend on focus and editor state for the fallback path.
+- Scenarios that already succeeded in the latest saved run are hidden from the next wizard run until a newer result set is saved.
 
 ## Log locations
 
