@@ -28,13 +28,13 @@
 - `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in the latest real-device run.
 - `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
 - The wizard stores both `ExecutionResult` and `UserResult`.
-- `shortcut.send` now uses the same Windows input sender path as `other.key-a` and `other.space`.
+- `shortcut.send` now first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
 
 ## What still needs real-device confirmation
 
 - `item.parameter.adjust` on `Y`, `Scale`, `Opacity`, and `Rotation` now uses the safe `Animation.AddToEachValues(double)` path, but it still needs manual confirmation on more item types.
 - `Volume` is item-type dependent.
-- Shortcut actions may still depend on YMM4 focus, selection state, and the current UI context.
+- Shortcut actions first try the YMM4 command binding path, then fall back to input sending when needed.
 - Some `Partial` actions remain fallback-based by design.
 
 ## Log interpretation
@@ -48,7 +48,7 @@
 - Diagnostics actions are excluded from the full wizard.
 - `Animation`-typed members are updated only through the safe reflection path.
 - `Volume` may not exist on every item type.
-- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on the app context.
+- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on the app context when they fall back to input sending.
 
 ## Notes for maintainers
 

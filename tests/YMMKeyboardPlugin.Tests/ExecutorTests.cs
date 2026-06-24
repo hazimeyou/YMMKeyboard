@@ -248,16 +248,18 @@ public class ExecutorTests
     [InlineData("Gesture=Ctrl+S;Mode=Tap", 1, 0, 0, 0)]
     [InlineData("Gesture=Shift+S;Mode=Tap", 1, 0, 0, 0)]
     [InlineData("Gesture=A;Mode=Tap", 0, 1, 0, 0)]
-    [InlineData("Gesture=A,Space;Mode=Sequence", 2, 0, 1, 0)]
+    [InlineData("Gesture=A,Space;Mode=Sequence", 0, 2, 0, 0)]
     [InlineData("Gesture=A;Mode=Down", 0, 0, 0, 1)]
     [InlineData("Gesture=A;Mode=Up", 0, 0, 0, 0, 1)]
     public void Shortcut_executor_uses_injected_sender(string parameter, int expectedShortcutCount, int expectedKeyTapCount, int expectedSequenceCount, int expectedKeyDownCount, int expectedKeyUpCount = 0)
     {
         var previous = ShortcutActionExecutor.ShortcutSender;
+        var previousCommandExecutor = ShortcutActionExecutor.ShortcutCommandExecutor;
         var fake = new FakeShortcutSender();
         try
         {
             ShortcutActionExecutor.ShortcutSender = fake;
+            ShortcutActionExecutor.ShortcutCommandExecutor = new FakeShortcutCommandExecutor();
 
             var result = ActionExecutorRegistry.Execute(new ButtonConfig
             {
@@ -276,6 +278,7 @@ public class ExecutorTests
         finally
         {
             ShortcutActionExecutor.ShortcutSender = previous;
+            ShortcutActionExecutor.ShortcutCommandExecutor = previousCommandExecutor;
         }
     }
 
@@ -283,10 +286,12 @@ public class ExecutorTests
     public void Shortcut_executor_supports_single_key_tap_without_modifiers()
     {
         var previous = ShortcutActionExecutor.ShortcutSender;
+        var previousCommandExecutor = ShortcutActionExecutor.ShortcutCommandExecutor;
         var fake = new FakeShortcutSender();
         try
         {
             ShortcutActionExecutor.ShortcutSender = fake;
+            ShortcutActionExecutor.ShortcutCommandExecutor = new FakeShortcutCommandExecutor();
 
             var result = ActionExecutorRegistry.Execute(new ButtonConfig
             {
@@ -302,6 +307,48 @@ public class ExecutorTests
         finally
         {
             ShortcutActionExecutor.ShortcutSender = previous;
+            ShortcutActionExecutor.ShortcutCommandExecutor = previousCommandExecutor;
+        }
+    }
+
+    [Fact]
+    public void Shortcut_executor_uses_command_executor_when_available()
+    {
+        var previous = ShortcutActionExecutor.ShortcutSender;
+        var previousCommandExecutor = ShortcutActionExecutor.ShortcutCommandExecutor;
+        var fakeSender = new FakeShortcutSender();
+        var fakeCommandExecutor = new FakeShortcutCommandExecutor
+        {
+            TapHandler = gesture =>
+            {
+                if (gesture.VirtualKey == 0x53)
+                    return (true, "Shortcut command executed: Save", "SaveProject");
+
+                return (false, string.Empty, string.Empty);
+            }
+        };
+
+        try
+        {
+            ShortcutActionExecutor.ShortcutSender = fakeSender;
+            ShortcutActionExecutor.ShortcutCommandExecutor = fakeCommandExecutor;
+
+            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.Shortcut.ToString(),
+                ActionId = "shortcut.send",
+                Parameter = "Gesture=Ctrl+S;Mode=Tap",
+            }, "SW01", "UI");
+
+            Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
+            Assert.Equal("SaveProject", result.ResolvedCommandName);
+            Assert.Empty(fakeSender.KeyTaps);
+            Assert.Empty(fakeSender.Shortcuts);
+        }
+        finally
+        {
+            ShortcutActionExecutor.ShortcutSender = previous;
+            ShortcutActionExecutor.ShortcutCommandExecutor = previousCommandExecutor;
         }
     }
 
@@ -378,6 +425,27 @@ public class ExecutorTests
             SequenceCount++;
             Shortcuts.AddRange(gestures);
             return true;
+        }
+    }
+
+    private sealed class FakeShortcutCommandExecutor : IShortcutCommandExecutor
+    {
+        public Func<ShortcutKeyStroke, (bool Success, string Message, string ResolvedCommandName)> TapHandler { get; set; } =
+            _ => (false, string.Empty, string.Empty);
+
+        public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
+        {
+            var result = TapHandler(gesture);
+            message = result.Message;
+            resolvedCommandName = result.ResolvedCommandName;
+            return result.Success;
+        }
+
+        public bool TryExecuteShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures, out string message, out string resolvedCommandName)
+        {
+            message = string.Empty;
+            resolvedCommandName = string.Empty;
+            return false;
         }
     }
 }

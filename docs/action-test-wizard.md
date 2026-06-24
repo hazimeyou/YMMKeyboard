@@ -100,7 +100,7 @@ Diagnostics actions are excluded from the full verification flow:
 - Some `Partial` actions rely on fallback commands or YMM4 context.
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
-- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on focus and editor state.
+- Shortcut actions try to resolve a confirmed YMM4 shortcut binding first, then fall back to input sending when needed. They still depend on focus and editor state for the fallback path.
 
 ## Log locations
 

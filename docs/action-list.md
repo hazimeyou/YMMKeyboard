@@ -88,14 +88,16 @@ Mapping notes:
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| `shortcut.send` | `Shortcut` | `N/A` | Sends keys through `SendInput` via `WindowsInputSender` |
-| `other.key-a` | `Shortcut` | `N/A` | Sends `A` through the same input path |
-| `other.space` | `Shortcut` | `N/A` | Sends `Space` through the same input path |
+| `shortcut.send` | `Shortcut` | `N/A` | Tries to resolve a confirmed YMM command binding first, then falls back to `SendInput` via `WindowsInputSender` |
+| `other.key-a` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
+| `other.space` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 
 Shortcut notes:
 
 - `KeyGesture` is not used in the executor
-- Single key, modifier key, sequence, key down, and key up all use the same Windows input sender path
+- The executor first tries to resolve a confirmed YMM shortcut binding and execute the matching command directly
+- If no command matches, the executor falls back to `SendInput`
+- Single key, modifier key, sequence, key down, and key up are all handled by the same shortcut executor
 - The executor tries to keep YMM4 foreground when possible before sending input
 
 ## DirectApi

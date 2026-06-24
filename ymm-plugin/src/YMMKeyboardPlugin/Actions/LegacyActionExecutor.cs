@@ -32,9 +32,11 @@ public sealed class LegacyActionExecutor : IActionExecutor
 
     private static ActionExecutionResult ExecuteTap(ushort vk, string name)
     {
-        if (!WindowsInputSender.SendKeyTap(vk))
-            return ActionExecutionResult.Failed(WindowsInputSender.LastFailureDetail ?? $"{name} tap failed.");
+        var stroke = new ShortcutKeyStroke(vk, System.Windows.Input.ModifierKeys.None);
+        var result = ShortcutActionExecutor.ExecuteTap(stroke);
+        if (result.Status == ActionExecutionStatus.Failed)
+            return ActionExecutionResult.Failed(result.Message, result.Exception, ActionImplementationKind.Shortcut);
 
-        return ActionExecutionResult.Success($"{name} key sent.", ActionImplementationKind.Shortcut);
+        return result;
     }
 }

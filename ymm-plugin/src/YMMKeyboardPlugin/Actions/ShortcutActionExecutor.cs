@@ -7,6 +7,7 @@ namespace YMMKeyboardPlugin.Actions;
 public sealed class ShortcutActionExecutor : IActionExecutor
 {
     public static IShortcutSender ShortcutSender { get; set; } = new WindowsShortcutSender();
+    public static IShortcutCommandExecutor ShortcutCommandExecutor { get; set; } = new YmmShortcutCommandExecutor();
 
     public ActionExecutionResult Execute(ActionExecutionContext context)
     {
@@ -28,40 +29,32 @@ public sealed class ShortcutActionExecutor : IActionExecutor
             return skipped;
         }
 
-        if (!requireForeground && YmmInteropHelpers.TryEnsureYmmForeground(out var activationDetail))
-        {
-            PluginLogger.Info("ShortcutActionExecutor", $"YMM4 foreground ensured: {activationDetail}");
-        }
-
         var gestures = gestureText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         PluginLogger.Info("ShortcutActionExecutor", $"Shortcut request: mode={mode}, gestures={string.Join(" | ", gestures)}");
 
         if (mode.Equals("sequence", StringComparison.OrdinalIgnoreCase))
-            return ExecuteSequence(gestures);
+        {
+            var sequence = new List<ShortcutKeyStroke>();
+            foreach (var gesturePart in gestures)
+            {
+                if (!WindowsInputSender.TryParseShortcutKeyStroke(gesturePart, out var sequenceStroke, out var sequenceParseError))
+                    return ActionExecutionResult.Failed(sequenceParseError);
+
+                sequence.Add(sequenceStroke);
+            }
+
+            return ExecuteSequence(sequence, requireForeground);
+        }
 
         if (!WindowsInputSender.TryParseShortcutKeyStroke(gestureText, out var stroke, out var parseError))
             return ActionExecutionResult.Failed(parseError);
 
-        var success = mode.ToLowerInvariant() switch
+        return mode.ToLowerInvariant() switch
         {
-            "down" => ShortcutSender.SendKeyDown(stroke.VirtualKey),
-            "up" => ShortcutSender.SendKeyUp(stroke.VirtualKey),
-            _ when !stroke.HasModifiers => ShortcutSender.SendKeyTap(stroke.VirtualKey),
-            _ => ShortcutSender.SendShortcutTap(stroke),
+            "down" => ExecuteKeyDown(stroke.VirtualKey),
+            "up" => ExecuteKeyUp(stroke.VirtualKey),
+            _ => ExecuteTap(stroke, requireForeground),
         };
-
-        if (!success)
-            return BuildFailure("Shortcut key send failed.");
-
-        var tapMessage = !stroke.HasModifiers && mode.Equals("tap", StringComparison.OrdinalIgnoreCase)
-            ? $"Shortcut key sent: {KeyInterop.KeyFromVirtualKey(stroke.VirtualKey)}"
-            : "Shortcut key sent.";
-        PluginLogger.Info("ShortcutActionExecutor", $"Shortcut sent: vk=0x{stroke.VirtualKey:X2}, modifiers={stroke.Modifiers}, mode={mode}");
-        var result = ActionExecutionResult.Success(tapMessage, ActionImplementationKind.Shortcut);
-        result.ExecutorName = nameof(ShortcutActionExecutor);
-        result.ExecutionResult = result.Status.ToString();
-        result.ExecutionMessage = result.Message;
-        return result;
     }
 
     private static bool TryParseBool(string? value)
@@ -75,22 +68,109 @@ public sealed class ShortcutActionExecutor : IActionExecutor
             || value.Equals("on", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static ActionExecutionResult ExecuteSequence(IEnumerable<string> gestures)
+    public static ActionExecutionResult ExecuteTap(ShortcutKeyStroke stroke, bool requireForeground = false)
     {
-        var parsedGestures = new List<ShortcutKeyStroke>();
-        foreach (var gesturePart in gestures)
+        if (ShortcutCommandExecutor.TryExecuteShortcutTap(stroke, out var commandMessage, out var resolvedCommandName))
         {
-            if (!WindowsInputSender.TryParseShortcutKeyStroke(gesturePart, out var stroke, out var error))
-                return ActionExecutionResult.Failed(error);
-
-            parsedGestures.Add(stroke);
+            var result = ActionExecutionResult.Success(commandMessage, ActionImplementationKind.Shortcut);
+            result.ExecutorName = nameof(ShortcutActionExecutor);
+            result.ExecutionResult = result.Status.ToString();
+            result.ExecutionMessage = result.Message;
+            result.ResolvedCommandName = resolvedCommandName;
+            PluginLogger.Info("ShortcutActionExecutor", $"Shortcut command executed: {resolvedCommandName}; {commandMessage}");
+            return result;
         }
 
-        if (!ShortcutSender.SendShortcutSequence(parsedGestures))
-            return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
+        if (!requireForeground && YmmInteropHelpers.TryEnsureYmmForeground(out var activationDetail))
+            PluginLogger.Info("ShortcutActionExecutor", $"YMM4 foreground ensured: {activationDetail}");
 
-        PluginLogger.Info("ShortcutActionExecutor", $"Shortcut sequence sent: {string.Join(", ", parsedGestures.Select(stroke => $"0x{stroke.VirtualKey:X2}/{stroke.Modifiers}"))}");
-        var result = ActionExecutionResult.Success("Shortcut sequence sent.", ActionImplementationKind.Shortcut);
+        if (!SendTap(stroke))
+            return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut key send failed.");
+
+        PluginLogger.Info("ShortcutActionExecutor", $"Shortcut sent: vk=0x{stroke.VirtualKey:X2}, modifiers={stroke.Modifiers}");
+        return BuildSuccess(stroke, "tap");
+    }
+
+    public static ActionExecutionResult ExecuteSequence(IEnumerable<ShortcutKeyStroke> gestures, bool requireForeground = false)
+    {
+        var parsedGestures = gestures.Where(gesture => gesture.VirtualKey != 0).ToList();
+        if (parsedGestures.Count == 0)
+            return ActionExecutionResult.Failed("Shortcut sequence is empty.");
+
+        if (!requireForeground && YmmInteropHelpers.TryEnsureYmmForeground(out var activationDetail))
+            PluginLogger.Info("ShortcutActionExecutor", $"YMM4 foreground ensured: {activationDetail}");
+
+        var resolvedCommands = new List<string>();
+        var usedSenderCount = 0;
+        foreach (var gesture in parsedGestures)
+        {
+            if (ShortcutCommandExecutor.TryExecuteShortcutTap(gesture, out var commandMessage, out var resolvedCommandName))
+            {
+                if (!string.IsNullOrWhiteSpace(resolvedCommandName))
+                    resolvedCommands.Add(resolvedCommandName);
+
+                PluginLogger.Info("ShortcutActionExecutor", $"Shortcut command executed in sequence: {resolvedCommandName}; {commandMessage}");
+                continue;
+            }
+
+            if (!SendTap(gesture))
+                return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
+
+            usedSenderCount++;
+            PluginLogger.Info("ShortcutActionExecutor", $"Shortcut sent in sequence: vk=0x{gesture.VirtualKey:X2}, modifiers={gesture.Modifiers}");
+        }
+
+        var resultMessage = resolvedCommands.Count > 0
+            ? $"Shortcut sequence executed via commands: {string.Join(", ", resolvedCommands)}"
+            : usedSenderCount > 0
+                ? "Shortcut sequence sent."
+                : "Shortcut sequence executed.";
+
+        var result = ActionExecutionResult.Success(resultMessage, ActionImplementationKind.Shortcut);
+        result.ExecutorName = nameof(ShortcutActionExecutor);
+        result.ExecutionResult = result.Status.ToString();
+        result.ExecutionMessage = result.Message;
+        result.ResolvedCommandName = string.Join(", ", resolvedCommands);
+        return result;
+    }
+
+    public static ActionExecutionResult ExecuteKeyDown(ushort virtualKey)
+    {
+        if (!ShortcutSender.SendKeyDown(virtualKey))
+            return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut key down failed.");
+
+        var result = ActionExecutionResult.Success("Shortcut key sent.", ActionImplementationKind.Shortcut);
+        result.ExecutorName = nameof(ShortcutActionExecutor);
+        result.ExecutionResult = result.Status.ToString();
+        result.ExecutionMessage = result.Message;
+        return result;
+    }
+
+    public static ActionExecutionResult ExecuteKeyUp(ushort virtualKey)
+    {
+        if (!ShortcutSender.SendKeyUp(virtualKey))
+            return BuildFailure(ShortcutSender.LastFailureDetail ?? "Shortcut key up failed.");
+
+        var result = ActionExecutionResult.Success("Shortcut key sent.", ActionImplementationKind.Shortcut);
+        result.ExecutorName = nameof(ShortcutActionExecutor);
+        result.ExecutionResult = result.Status.ToString();
+        result.ExecutionMessage = result.Message;
+        return result;
+    }
+
+    private static bool SendTap(ShortcutKeyStroke stroke)
+    {
+        return stroke.HasModifiers
+            ? ShortcutSender.SendShortcutTap(stroke)
+            : ShortcutSender.SendKeyTap(stroke.VirtualKey);
+    }
+
+    private static ActionExecutionResult BuildSuccess(ShortcutKeyStroke stroke, string mode)
+    {
+        var tapMessage = !stroke.HasModifiers && mode.Equals("tap", StringComparison.OrdinalIgnoreCase)
+            ? $"Shortcut key sent: {KeyInterop.KeyFromVirtualKey(stroke.VirtualKey)}"
+            : "Shortcut key sent.";
+        var result = ActionExecutionResult.Success(tapMessage, ActionImplementationKind.Shortcut);
         result.ExecutorName = nameof(ShortcutActionExecutor);
         result.ExecutionResult = result.Status.ToString();
         result.ExecutionMessage = result.Message;
@@ -106,5 +186,4 @@ public sealed class ShortcutActionExecutor : IActionExecutor
         failed.ExecutionMessage = failed.Message;
         return failed;
     }
-
 }
