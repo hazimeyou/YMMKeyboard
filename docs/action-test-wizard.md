@@ -103,8 +103,7 @@ The wizard includes the currently implemented, testable actions from `ActionCata
 - timeline command actions
 - item command actions
 - item parameter actions
-- shortcut actions
-- shortcut command actions
+- `shortcut.command`
 - direct API actions
 
 ## Excluded actions
@@ -119,16 +118,19 @@ Diagnostics actions are excluded from the full verification flow:
 
 `other.run-full-action-test` is also excluded from the wizard itself.
 
+The removed key-send actions are also excluded:
+
+- `shortcut.send`
+- `other.key-a`
+- `other.space`
+
 ## Known limitations
 
 - Some `Partial` actions rely on fallback commands or YMM4 context.
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
-- `shortcut.send` is the dedicated input-sending path and does not try command execution.
+- Key-send based shortcut actions were removed. Use `shortcut.command` or dedicated actions instead.
 - `shortcut.command` directly executes a known YMM4 command binding and is the preferred route when the command is already known.
-- `shortcut.command` searches display names, internal command names, and command-catalog values from `CommandSettings.Default.KeyConfigs`; copy and paste also use alias candidates such as `Copy`, `Paste`, `TimelineCopy`, and `EditorPaste`.
-- Tap, sequence, key down, and key up share the same shortcut execution pipeline.
-- The input-sending path still depends on YMM4 focus and editor state.
 - Scenarios that already succeeded in past logs are hidden from the next wizard run unless you reset the exclusion.
 
 ## Log locations

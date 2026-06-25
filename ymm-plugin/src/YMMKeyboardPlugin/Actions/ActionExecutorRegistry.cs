@@ -23,7 +23,9 @@ public static class ActionExecutorRegistry
         var definition = ActionCatalog.Resolve(config);
         if (definition is null)
         {
-            var message = $"Unknown action: category={config.ActionCategory}, id={config.ActionId}, name={config.ActionName}";
+            var message = ActionCatalog.TryGetRemovedActionInfo(config.ActionId, config.ActionName, out var removed)
+                ? removed.Message
+                : $"Unknown action: category={config.ActionCategory}, id={config.ActionId}, name={config.ActionName}";
             PluginLogger.Warn("ActionExecutorRegistry", message);
             return ActionExecutionResult.Unsupported(message);
         }

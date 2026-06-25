@@ -1,4 +1,3 @@
-using System.Windows.Input;
 using YMMKeyboardPlugin.Logging;
 using YMMKeyboardPlugin.Models;
 
@@ -6,60 +5,24 @@ namespace YMMKeyboardPlugin.Actions;
 
 public sealed class YmmShortcutExecutor : IShortcutExecutor
 {
-    private const int SequenceDelayMilliseconds = ShortcutExecutionPlanner.SequenceDelayMilliseconds;
-
     public YmmShortcutExecutor()
-        : this(new YmmWindowActivator(), new WindowsShortcutSender(), new YmmShortcutCommandExecutor())
+        : this(new YmmWindowActivator(), new YmmShortcutCommandExecutor())
     {
     }
 
-    public YmmShortcutExecutor(IYmmWindowActivator windowActivator, IShortcutSender shortcutSender, IShortcutCommandExecutor commandExecutor)
+    public YmmShortcutExecutor(IYmmWindowActivator windowActivator, IShortcutCommandExecutor commandExecutor)
     {
         WindowActivator = windowActivator;
-        ShortcutSender = shortcutSender;
         CommandExecutor = commandExecutor;
     }
 
     public IYmmWindowActivator WindowActivator { get; }
-    public IShortcutSender ShortcutSender { get; }
     public IShortcutCommandExecutor CommandExecutor { get; }
-
-    public ShortcutExecutionResult ExecuteTap(ShortcutExecutionRequest request)
-    {
-        var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "KeySend");
-
-        try
-        {
-            result = EnsureForeground(result, request.RequireForeground);
-            if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
-                return result;
-
-            var plan = ShortcutExecutionPlanner.BuildTapPlan(stroke);
-            if (!SendTap(stroke))
-                return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut key send failed.");
-
-            result = result with
-            {
-                Route = "SendInput",
-                Steps = plan,
-                SendInputRequestedCount = plan.Count,
-                SendInputActualCount = plan.Count,
-                ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-                ExecutionMessage = BuildTapMessage(stroke),
-            };
-            Log(result);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            return Fail(result, ex);
-        }
-    }
 
     public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
     {
-        var result = CreateCommandBaseResult(request);
+        var result = CreateBaseResult(request);
+
         try
         {
             result = EnsureForeground(result, request.RequireForeground);
@@ -82,126 +45,16 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
                 CanExecute = commandResult.CanExecute,
                 ExecuteResult = commandResult.ExecuteResult,
                 ErrorMessage = commandResult.ErrorMessage,
-                TargetWindowTitle = commandResult.TargetWindowTitle,
-                TargetProcessName = commandResult.TargetProcessName,
-                BeforeForegroundWindowTitle = commandResult.BeforeForegroundWindowTitle,
-                AfterForegroundWindowTitle = commandResult.AfterForegroundWindowTitle,
-                ActivateYmmResult = commandResult.ActivateYmmResult,
+                TargetWindowTitle = string.IsNullOrWhiteSpace(commandResult.TargetWindowTitle) ? result.TargetWindowTitle : commandResult.TargetWindowTitle,
+                TargetProcessName = string.IsNullOrWhiteSpace(commandResult.TargetProcessName) ? result.TargetProcessName : commandResult.TargetProcessName,
+                BeforeForegroundWindowTitle = string.IsNullOrWhiteSpace(commandResult.BeforeForegroundWindowTitle) ? result.BeforeForegroundWindowTitle : commandResult.BeforeForegroundWindowTitle,
+                AfterForegroundWindowTitle = string.IsNullOrWhiteSpace(commandResult.AfterForegroundWindowTitle) ? result.AfterForegroundWindowTitle : commandResult.AfterForegroundWindowTitle,
+                ActivateYmmResult = string.IsNullOrWhiteSpace(commandResult.ActivateYmmResult) ? result.ActivateYmmResult : commandResult.ActivateYmmResult,
                 ExecutionResult = commandResult.ExecutionResult,
                 ExecutionMessage = commandResult.ExecutionMessage,
                 ExceptionType = commandResult.ExceptionType,
                 ExceptionMessage = commandResult.ExceptionMessage,
                 StackTrace = commandResult.StackTrace,
-            };
-            Log(result);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            return Fail(result, ex);
-        }
-    }
-
-    public ShortcutExecutionResult ExecuteSequence(ShortcutExecutionRequest request)
-    {
-        var result = CreateBaseResult(request, request.Gestures.FirstOrDefault(), "KeySend");
-        try
-        {
-            result = EnsureForeground(result, request.RequireForeground);
-            if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
-                return result;
-
-            var gestures = request.Gestures.Where(gesture => gesture.VirtualKey != 0).ToList();
-            var steps = ShortcutExecutionPlanner.BuildSequencePlan(gestures);
-            var requestedCount = 0;
-            var actualCount = 0;
-
-            for (var index = 0; index < gestures.Count; index++)
-            {
-                var stroke = gestures[index];
-                var tapPlan = ShortcutExecutionPlanner.BuildTapPlan(stroke);
-                requestedCount += tapPlan.Count;
-                if (!SendTap(stroke))
-                    return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
-
-                actualCount += tapPlan.Count;
-
-                if (index < gestures.Count - 1)
-                    Thread.Sleep(SequenceDelayMilliseconds);
-            }
-
-            result = result with
-            {
-                Route = "KeySend",
-                Steps = steps,
-                SendInputRequestedCount = requestedCount,
-                SendInputActualCount = actualCount,
-                ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-                ExecutionMessage = "Shortcut sequence sent.",
-            };
-            Log(result);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            return Fail(result, ex);
-        }
-    }
-
-    public ShortcutExecutionResult ExecuteKeyDown(ShortcutExecutionRequest request)
-    {
-        var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "KeySend");
-        try
-        {
-            result = EnsureForeground(result, request.RequireForeground);
-            if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
-                return result;
-
-            var plan = ShortcutExecutionPlanner.BuildKeyDownPlan(stroke);
-            if (!ShortcutSender.SendKeyDown(stroke.VirtualKey))
-                return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut key down failed.");
-
-            result = result with
-            {
-                Route = "SendInput",
-                Steps = plan,
-                SendInputRequestedCount = plan.Count,
-                SendInputActualCount = plan.Count,
-                ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-                ExecutionMessage = "Shortcut key sent.",
-            };
-            Log(result);
-            return result;
-        }
-        catch (Exception ex)
-        {
-            return Fail(result, ex);
-        }
-    }
-
-    public ShortcutExecutionResult ExecuteKeyUp(ShortcutExecutionRequest request)
-    {
-        var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "KeySend");
-        try
-        {
-            result = EnsureForeground(result, request.RequireForeground);
-            if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
-                return result;
-
-            var plan = ShortcutExecutionPlanner.BuildKeyUpPlan(stroke);
-            if (!ShortcutSender.SendKeyUp(stroke.VirtualKey))
-                return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut key up failed.");
-
-            result = result with
-            {
-                Route = "SendInput",
-                Steps = plan,
-                SendInputRequestedCount = plan.Count,
-                SendInputActualCount = plan.Count,
-                ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-                ExecutionMessage = "Shortcut key sent.",
             };
             Log(result);
             return result;
@@ -240,21 +93,7 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
         return updated;
     }
 
-    private bool SendTap(ShortcutKeyStroke stroke)
-    {
-        return stroke.HasModifiers
-            ? ShortcutSender.SendShortcutTap(stroke)
-            : ShortcutSender.SendKeyTap(stroke.VirtualKey);
-    }
-
-    private static string BuildTapMessage(ShortcutKeyStroke stroke)
-    {
-        return stroke.HasModifiers
-            ? "Shortcut key sent."
-            : $"Shortcut key sent: {KeyInterop.KeyFromVirtualKey(stroke.VirtualKey)}";
-    }
-
-    private static ShortcutExecutionResult CreateBaseResult(ShortcutExecutionRequest request, ShortcutKeyStroke stroke, string route)
+    private static ShortcutExecutionResult CreateBaseResult(ShortcutExecutionRequest request)
     {
         return new ShortcutExecutionResult
         {
@@ -262,23 +101,6 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
             ActionId = request.ActionId,
             ShortcutMode = request.Mode,
             RequestedCommandName = request.RequestedCommandName,
-            Key = KeyInterop.KeyFromVirtualKey(stroke.VirtualKey).ToString(),
-            Modifiers = stroke.Modifiers.ToString(),
-            SequenceCount = request.Gestures.Count,
-            Route = route,
-            ExecutionMessage = string.Empty,
-        };
-    }
-
-    private static ShortcutExecutionResult CreateCommandBaseResult(ShortcutExecutionRequest request)
-    {
-        return new ShortcutExecutionResult
-        {
-            ScenarioId = request.ScenarioId,
-            ActionId = request.ActionId,
-            ShortcutMode = request.Mode,
-            RequestedCommandName = request.RequestedCommandName,
-            SequenceCount = 0,
             Route = "Command",
             ExecutionMessage = string.Empty,
         };

@@ -7,18 +7,18 @@ This document mirrors the current `ActionCatalog` and the executor behavior used
 - `ImplementationKind`
   - `Command`: uses a confirmed YMM command binding
   - `DirectApi`: uses a direct API or direct plugin call
-  - `Shortcut`: sends keyboard input through the Windows input sender
   - `Partial`: uses a fallback path, reflection, or only works in limited contexts
 - `CommandStatus`
-  - `Confirmed`: confirmed in YMM4 v4.53.0.5 Lite
+  - `Confirmed`: confirmed in YMM4 Lite real-device checks
   - `Fallback`: a fallback command candidate exists
+  - `Unconfirmed`: command path exists but still needs real-device confirmation
   - `N/A`: not command-based
 
 ## Timeline
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| `timeline.play` | `Command` | `Confirmed` | Confirmed command: `再生/一時停止` |
+| `timeline.play` | `Command` | `Confirmed` | Confirmed command: `再生` |
 | `timeline.stop` | `Command` | `Confirmed` | Confirmed command: `停止` |
 | `timeline.toggle-play` | `Partial` | `Fallback` | Fallback command exists, but the action remains partial |
 | `timeline.seek.plus-frame` | `Command` | `Confirmed` | Confirmed command: `次のフレームに移動` |
@@ -88,26 +88,16 @@ Mapping notes:
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| `shortcut.send` | `Shortcut` | `N/A` | Pure key-send path. Activates YMM4 when requested, then sends input through `WindowsInputSender`. |
-| `shortcut.command` | `Command` | `N/A` | Directly executes a named YMM4 command through the shared command executor path. `CommandName` is required. Resolution is based on `CommandSettings.Default.KeyConfigs` and `CommandType`, with display-name and alias matching. |
-| `other.key-a` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
-| `other.space` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
+| `shortcut.command` | `Command` | `Unconfirmed` | Directly executes a named YMM4 command through the shared command executor path. `CommandName` is required. Resolution is based on `CommandSettings.Default.KeyConfigs` and `CommandType`, with display-name and alias matching. |
 
 Shortcut notes:
 
-- `KeyGesture` is not used in the executor
-- `shortcut.send` does not try command resolution. It is the dedicated `SendInput` path.
+- Key-send based actions were removed from the catalog
+- Removed actions: `shortcut.send`, `other.key-a`, `other.space`
+- Existing settings that still reference those removed actions do not crash; they return an unsupported result with a migration message
 - `shortcut.command` directly executes a named YMM4 command and requires `CommandName`
-- `shortcut.command.play-toggle` was confirmed on YMM4 v4.53.0.6 Lite
-- `shortcut.command.copy` and `shortcut.command.paste` now expand alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`
 - `shortcut.command` searches display text, internal command name, `RoutedCommand.Name`, and `TextWithShortcut` values from the YMM command catalog
-- If no command matches, the executor logs near candidates containing `copy`, `paste`, `clipboard`, `コピー`, or `貼り付け`
-- `other.key-a` and `other.space` use the same shortcut executor path as `shortcut.send`
-- `Command` and `Shortcut` are now separate execution modes in this area: `shortcut.command` is the direct command mode, and `shortcut.send` is the key-sending mode
-- Tap, sequence, key down, and key up are all handled by the same shortcut executor
-- The executor logs the target window, foreground state, requested send count, and actual send count
-- Sequence mode inserts a fixed delay between strokes
-- If `shortcut.command.copy` or `shortcut.command.paste` still fail after alias expansion, the next step should be a broader redesign of YMM command discovery rather than more local alias additions
+- Timeline, Item, and Template actions should prefer direct executor or YMM command execution over synthetic key sending
 
 ## DirectApi
 
@@ -131,7 +121,7 @@ Diagnostics actions are intentionally excluded from the full action test wizard.
 
 ## Notes
 
-- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in YMM4 v4.53.0.5 Lite.
+- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in YMM4 Lite real-device checks.
 - `timeline.toggle-play` has a confirmed fallback command candidate, but the action remains `Partial`.
 - `ExecutionResult` is the executor status saved by the plugin.
 - `UserResult` is the manual result selected in the wizard.

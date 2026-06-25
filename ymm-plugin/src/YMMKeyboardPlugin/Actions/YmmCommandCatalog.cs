@@ -1,7 +1,5 @@
 using System.Collections;
 using System.Reflection;
-using System.Windows.Input;
-using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Logging;
 
 namespace YMMKeyboardPlugin.Actions;
@@ -117,24 +115,6 @@ public sealed class YmmCommandCatalog : IYmmCommandCatalog
         }
 
         return null;
-    }
-
-    internal static string BuildShortcutText(ShortcutKeyStroke gesture)
-    {
-        var parts = new List<string>();
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Control))
-            parts.Add("Ctrl");
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Shift))
-            parts.Add("Shift");
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Alt))
-            parts.Add("Alt");
-        if (gesture.Modifiers.HasFlag(ModifierKeys.Windows))
-            parts.Add("Win");
-
-        var key = KeyInterop.KeyFromVirtualKey(gesture.VirtualKey);
-        var keyText = key == WpfKey.None ? $"0x{gesture.VirtualKey:X2}" : key.ToString();
-        parts.Add(keyText);
-        return string.Join("+", parts);
     }
 
     internal static string FormatCandidate(YmmCommandInfo command)

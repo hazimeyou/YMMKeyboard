@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.IO;
+using YMMKeyboardPlugin.Actions;
+using YMMKeyboardPlugin.Models;
 using YMMKeyboardPlugin.Settings;
 using Xunit;
 
@@ -97,6 +99,44 @@ public class SettingsCompatibilityTests : IDisposable
         using var doc = JsonDocument.Parse(json);
 
         Assert.Equal(2, doc.RootElement.GetProperty("SettingsVersion").GetInt32());
+    }
+
+    [Fact]
+    public void Removed_shortcut_send_setting_loads_without_crashing_and_execution_returns_unsupported()
+    {
+        WriteSettingsFile("""
+        {
+          "PortName": "",
+          "ConnectionMode": 0,
+          "HidVendorIdHex": "2E8A",
+          "HidProductIdHex": "4020",
+          "HidProductNameFilter": "",
+          "HidManufacturerFilter": "YMMKeyboard",
+          "StartupPortNames": [],
+          "KnownDeviceUids": [],
+          "RotarySensitivity": 2,
+          "RuntimeLoggingEnabled": false,
+          "UiButtonConfigs": {
+            "SW01": {
+              "ActionCategory": "Shortcut",
+              "ActionId": "shortcut.send",
+              "ActionName": "ショートカットキーを送信",
+              "Parameter": "Gesture=Ctrl+S;Mode=Tap"
+            }
+          },
+          "UiComboButtonConfigs": {},
+          "DeviceButtonConfigs": {},
+          "DeviceComboButtonConfigs": {}
+        }
+        """);
+
+        var settings = new YMMKeyboardSettings();
+        var config = settings.GetUiButtonConfig("SW01");
+        var result = ActionExecutorRegistry.Execute(config, "SW01", "UI");
+
+        Assert.Equal("shortcut.send", config.ActionId);
+        Assert.Equal(ActionExecutionStatus.Unsupported, result.Status);
+        Assert.Contains("shortcut.send was removed", result.Message);
     }
 
     private void WriteSettingsFile(string json)

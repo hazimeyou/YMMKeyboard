@@ -62,18 +62,9 @@ public sealed class ActionTestWizardTests : IDisposable
             "item.parameter.adjust.endframe.plus10",
             "item.parameter.adjust.length.plus10",
             "item.parameter.adjust.volume.plus10",
-            "shortcut.send.tap.single",
-            "shortcut.send.tap.ctrl",
-            "shortcut.send.tap.shift",
-            "shortcut.send.tap.alt",
-            "shortcut.send.sequence",
-            "shortcut.send.keydown",
-            "shortcut.send.keyup",
             "shortcut.command.play-toggle",
             "shortcut.command.copy",
             "shortcut.command.paste",
-            "other.key-a",
-            "other.space",
             "template.load",
             "other.test-event",
             "timeline.toggle-play",
@@ -207,20 +198,14 @@ public sealed class ActionTestWizardTests : IDisposable
     }
 
     [Fact]
-    public void Shortcut_send_expands_into_multiple_manual_verification_scenarios()
+    public void Removed_shortcut_send_and_other_key_scenarios_are_not_generated()
     {
-        var scenarios = ActionTestScenarioFactory.CreateScenarios()
-            .Where(scenario => scenario.ActionId == "shortcut.send")
-            .ToList();
+        var scenarios = ActionTestScenarioFactory.CreateScenarios();
 
-        Assert.Equal(7, scenarios.Count);
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.single" && scenario.Parameters["Mode"] == "Tap");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.ctrl" && scenario.Parameters["Gesture"] == "Ctrl+S");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.shift" && scenario.Parameters["Gesture"] == "Shift+S");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.tap.alt" && scenario.Parameters["Gesture"] == "Alt+S");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.sequence" && scenario.Parameters["Mode"] == "Sequence");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keydown" && scenario.Parameters["Mode"] == "Down");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keyup" && scenario.Parameters["Mode"] == "Up");
+        Assert.DoesNotContain(scenarios, scenario => scenario.ActionId == "shortcut.send");
+        Assert.DoesNotContain(scenarios, scenario => scenario.ActionId == "other.key-a");
+        Assert.DoesNotContain(scenarios, scenario => scenario.ActionId == "other.space");
+        Assert.DoesNotContain(scenarios, scenario => scenario.ScenarioId.StartsWith("shortcut.send.", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -358,10 +343,10 @@ public sealed class ActionTestWizardTests : IDisposable
         run.Results.Add(new ActionTestResultEntry
         {
             ScenarioId = "scenario.manual-fail",
-            ActionId = "shortcut.send",
-            DisplayName = "A",
+            ActionId = "shortcut.command",
+            DisplayName = "コピー",
             Category = "Shortcut",
-            ImplementationKind = ActionImplementationKind.Shortcut.ToString(),
+            ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "N/A",
             Result = ActionTestResultOutcome.Failure.ToString(),
             UserResult = ActionTestResultOutcome.Failure.ToString(),
@@ -371,7 +356,7 @@ public sealed class ActionTestWizardTests : IDisposable
             ElapsedSeconds = 1,
             ExecutionResult = "Succeeded",
             ExecutionStatus = "Succeeded",
-            ExecutionMessage = "Shortcut key sent: A",
+            ExecutionMessage = "Shortcut command executed: コピー",
             ExecutorName = "ShortcutActionExecutor",
             LogFilePath = "C:/temp/YMMKeyboard.log",
             ParametersJson = "{}",

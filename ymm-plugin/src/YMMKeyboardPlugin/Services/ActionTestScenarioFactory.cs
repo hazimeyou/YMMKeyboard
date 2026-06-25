@@ -52,7 +52,7 @@ public static class ActionTestScenarioFactory
         AddIfExists(scenarios, "item.delete");
 
         AddItemParameterScenarios(scenarios);
-        AddShortcutScenarios(scenarios);
+        AddShortcutCommandScenarios(scenarios);
         AddIfExists(scenarios, "template.load");
         AddIfExists(scenarios, "other.test-event");
         AddIfExists(scenarios, "timeline.toggle-play");
@@ -123,57 +123,8 @@ public static class ActionTestScenarioFactory
                || string.Equals(entry.UserResult, ActionTestResultOutcome.Success.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static void AddShortcutScenarios(ICollection<ActionTestScenario> scenarios)
+    private static void AddShortcutCommandScenarios(ICollection<ActionTestScenario> scenarios)
     {
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.tap.single", "単独キー", new Dictionary<string, string>
-        {
-            ["Gesture"] = "A",
-            ["Mode"] = "Tap",
-            ["RequireForeground"] = "false",
-        }, "A キーを送信してください。", "テスト開始で A を送信します。", "A キーが送信されます。", "単独キー送信の確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.tap.ctrl", "Ctrl + キー", new Dictionary<string, string>
-        {
-            ["Gesture"] = "Ctrl+S",
-            ["Mode"] = "Tap",
-            ["RequireForeground"] = "false",
-        }, "Ctrl を押した状態の送信を確認します。", "テスト開始で Ctrl+S を送信します。", "Ctrl+S が送信されます。", "修飾キー付き送信の確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.tap.shift", "Shift + キー", new Dictionary<string, string>
-        {
-            ["Gesture"] = "Shift+S",
-            ["Mode"] = "Tap",
-            ["RequireForeground"] = "false",
-        }, "Shift を押した状態の送信を確認します。", "テスト開始で Shift+S を送信します。", "Shift+S が送信されます。", "修飾キー付き送信の確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.tap.alt", "Alt + キー", new Dictionary<string, string>
-        {
-            ["Gesture"] = "Alt+S",
-            ["Mode"] = "Tap",
-            ["RequireForeground"] = "false",
-        }, "Alt を押した状態の送信を確認します。", "テスト開始で Alt+S を送信します。", "Alt+S が送信されます。", "修飾キー付き送信の確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.sequence", "複数キーの順次送信", new Dictionary<string, string>
-        {
-            ["Gesture"] = "A,Space",
-            ["Mode"] = "Sequence",
-            ["RequireForeground"] = "false",
-        }, "順次送信の動作を確認します。", "テスト開始で A -> Space を順番に送信します。", "A の後に Space が送信されます。", "連続送信の確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.keydown", "KeyDown", new Dictionary<string, string>
-        {
-            ["Gesture"] = "A",
-            ["Mode"] = "Down",
-            ["RequireForeground"] = "false",
-        }, "KeyDown の送信を確認します。", "テスト開始で A の押下を送信します。", "キー押下のみが送信されます。", "押下イベントの確認。");
-
-        AddScenario(scenarios, "shortcut.send", "shortcut.send.keyup", "KeyUp", new Dictionary<string, string>
-        {
-            ["Gesture"] = "A",
-            ["Mode"] = "Up",
-            ["RequireForeground"] = "false",
-        }, "KeyUp の送信を確認します。", "テスト開始で A の離上を送信します。", "キー離上のみが送信されます。", "離上イベントの確認。");
-
         AddScenario(scenarios, "shortcut.command", "shortcut.command.play-toggle", "再生/一時停止", new Dictionary<string, string>
         {
             ["CommandName"] = "再生/一時停止",
@@ -191,9 +142,6 @@ public static class ActionTestScenarioFactory
             ["CommandName"] = "貼り付け",
             ["RequireForeground"] = "true",
         }, "YMM4 の command binding を直接実行します。", "YMM command の直接実行経路を確認します。", "command 実行が成功すれば成功です。", "command 実行経路の確認用です。");
-
-        AddIfExists(scenarios, "other.key-a");
-        AddIfExists(scenarios, "other.space");
     }
 
     private static void AddItemParameterScenarios(ICollection<ActionTestScenario> scenarios)
@@ -361,8 +309,6 @@ public static class ActionTestScenarioFactory
                 "読み込む .ymmt ファイルまたはテンプレート名を準備してください。",
             "other.test-event" =>
                 "内部テストメッセージを確認するだけで十分です。",
-            "other.key-a" or "other.space" =>
-                "YMM4 上でキー入力を確認できる状態にしてください。",
             _ => "必要な状態を整えてください。",
         };
     }
@@ -392,10 +338,9 @@ public static class ActionTestScenarioFactory
             "item.copy" => "エラーなくコピーできれば成功です。",
             "item.paste" => "エラーなく貼り付けできれば成功です。",
             "item.delete" => "選択アイテムが削除されれば成功です。",
-            "shortcut.send" => "想定したキー送信が行われれば成功です。",
             "template.load" => "テンプレートが読み込まれれば成功です。",
             "other.test-event" => "テストメッセージが表示されれば成功です。",
-            "other.key-a" or "other.space" => "キー入力が送信されれば成功です。",
+            "shortcut.command" => "指定した YMM command が実行されれば成功です。",
             _ => "実行結果を確認してください。",
         };
     }

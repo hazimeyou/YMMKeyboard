@@ -1,5 +1,3 @@
-﻿using System.Windows.Input;
-using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Models;
 using YMMKeyboardPlugin.Settings;
@@ -244,109 +242,6 @@ public class ExecutorTests
         }
     }
 
-    [Theory]
-    [InlineData(ModifierKeys.Control, 0x53, new[] { ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyUp, ShortcutInputStepType.KeyUp })]
-    [InlineData(ModifierKeys.Shift, 0x53, new[] { ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyUp, ShortcutInputStepType.KeyUp })]
-    [InlineData(ModifierKeys.Alt, 0x53, new[] { ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyUp, ShortcutInputStepType.KeyUp })]
-    [InlineData(ModifierKeys.None, 0x41, new[] { ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyUp })]
-    [InlineData(ModifierKeys.None, 0x20, new[] { ShortcutInputStepType.KeyDown, ShortcutInputStepType.KeyUp })]
-    public void Shortcut_execution_planner_builds_tap_order(ModifierKeys modifiers, ushort virtualKey, ShortcutInputStepType[] expectedTypes)
-    {
-        var plan = ShortcutExecutionPlanner.BuildTapPlan(new ShortcutKeyStroke(virtualKey, modifiers));
-
-        Assert.Equal(expectedTypes.Length, plan.Count);
-        for (var index = 0; index < expectedTypes.Length; index++)
-            Assert.Equal(expectedTypes[index], plan[index].StepType);
-    }
-
-    [Fact]
-    public void Shortcut_execution_planner_builds_sequence_with_delay()
-    {
-        var plan = ShortcutExecutionPlanner.BuildSequencePlan(new[]
-        {
-            new ShortcutKeyStroke(0x41, ModifierKeys.None),
-            new ShortcutKeyStroke(0x20, ModifierKeys.None),
-        });
-
-        Assert.Equal(5, plan.Count);
-        Assert.Equal(ShortcutInputStepType.KeyDown, plan[0].StepType);
-        Assert.Equal(ShortcutInputStepType.KeyUp, plan[1].StepType);
-        Assert.Equal(ShortcutInputStepType.Delay, plan[2].StepType);
-        Assert.Equal(ShortcutExecutionPlanner.SequenceDelayMilliseconds, plan[2].DelayMilliseconds);
-        Assert.Equal(ShortcutInputStepType.KeyDown, plan[3].StepType);
-        Assert.Equal(ShortcutInputStepType.KeyUp, plan[4].StepType);
-    }
-
-    [Theory]
-    [InlineData("Gesture=Ctrl+S;Mode=Tap", ShortcutExecutionMode.Tap, 1, 0x53, ModifierKeys.Control)]
-    [InlineData("Gesture=A,Space;Mode=Sequence", ShortcutExecutionMode.Sequence, 2, 0x41, ModifierKeys.None)]
-    [InlineData("Gesture=A;Mode=Down", ShortcutExecutionMode.KeyDown, 1, 0x41, ModifierKeys.None)]
-    [InlineData("Gesture=A;Mode=Up", ShortcutExecutionMode.KeyUp, 1, 0x41, ModifierKeys.None)]
-    public void Shortcut_action_executor_forwards_requests(string parameter, ShortcutExecutionMode expectedMode, int expectedGestureCount, ushort expectedVirtualKey, ModifierKeys expectedModifiers)
-    {
-        var previous = ShortcutActionExecutor.ShortcutExecutor;
-        var fake = new RecordingShortcutExecutor();
-        try
-        {
-            ShortcutActionExecutor.ShortcutExecutor = fake;
-
-            var result = ActionExecutorRegistry.Execute(new ButtonConfig
-            {
-                ActionCategory = ActionCategory.Shortcut.ToString(),
-                ActionId = "shortcut.send",
-                Parameter = parameter,
-            }, "SW01", "UI");
-
-            Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
-            Assert.NotNull(fake.LastRequest);
-            Assert.Equal(expectedMode, fake.LastRequest!.Mode);
-            Assert.Equal(expectedGestureCount, fake.LastRequest.Gestures.Count);
-            Assert.Equal(expectedVirtualKey, fake.LastRequest.Gestures[0].VirtualKey);
-            Assert.Equal(expectedModifiers, fake.LastRequest.Gestures[0].Modifiers);
-        }
-        finally
-        {
-            ShortcutActionExecutor.ShortcutExecutor = previous;
-        }
-    }
-
-    [Fact]
-    public void Other_key_actions_use_common_shortcut_path()
-    {
-        var previous = ShortcutActionExecutor.ShortcutExecutor;
-        var fake = new RecordingShortcutExecutor();
-        try
-        {
-            ShortcutActionExecutor.ShortcutExecutor = fake;
-
-            var aResult = ActionExecutorRegistry.Execute(new ButtonConfig
-            {
-                ActionCategory = ActionCategory.Other.ToString(),
-                ActionId = "other.key-a",
-                ActionName = "A",
-            }, "SW01", "UI");
-
-            var spaceResult = ActionExecutorRegistry.Execute(new ButtonConfig
-            {
-                ActionCategory = ActionCategory.Other.ToString(),
-                ActionId = "other.space",
-                ActionName = "Space",
-            }, "SW01", "UI");
-
-            Assert.Equal(ActionExecutionStatus.Succeeded, aResult.Status);
-            Assert.Equal(ActionExecutionStatus.Succeeded, spaceResult.Status);
-            Assert.Equal(2, fake.Taps.Count);
-            Assert.Equal("shortcut.send", fake.Taps[0].ActionId);
-            Assert.Equal("shortcut.send", fake.Taps[1].ActionId);
-            Assert.Equal(0x41, fake.Taps[0].Gestures[0].VirtualKey);
-            Assert.Equal(0x20, fake.Taps[1].Gestures[0].VirtualKey);
-        }
-        finally
-        {
-            ShortcutActionExecutor.ShortcutExecutor = previous;
-        }
-    }
-
     [Fact]
     public void Shortcut_command_action_uses_command_execution_path()
     {
@@ -367,7 +262,6 @@ public class ExecutorTests
             Assert.Single(fake.Commands);
             Assert.Equal(ShortcutExecutionMode.Command, fake.Commands[0].Mode);
             Assert.Equal("再生/一時停止", fake.Commands[0].RequestedCommandName);
-            Assert.Empty(fake.Taps);
         }
         finally
         {
@@ -395,7 +289,6 @@ public class ExecutorTests
             Assert.Single(fake.Commands);
             Assert.Equal(ShortcutExecutionMode.Command, fake.Commands[0].Mode);
             Assert.Equal("コピー", fake.Commands[0].RequestedCommandName);
-            Assert.Empty(fake.Taps);
         }
         finally
         {
@@ -421,7 +314,6 @@ public class ExecutorTests
 
             Assert.Equal(ActionExecutionStatus.Failed, result.Status);
             Assert.Empty(fake.Commands);
-            Assert.Empty(fake.Taps);
             Assert.Contains("CommandName is empty", result.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
@@ -435,41 +327,32 @@ public class ExecutorTests
     {
         var executor = new YmmShortcutExecutor(
             new FakeWindowActivator(false, "YMM4 not foreground"),
-            new FakeShortcutSender(),
             new FakeShortcutCommandExecutor());
 
-        var result = executor.ExecuteTap(new ShortcutExecutionRequest(
+        var result = executor.ExecuteCommand(new ShortcutExecutionRequest(
             "scenario-1",
-            "shortcut.send",
-            ShortcutExecutionMode.Tap,
-            new[] { new ShortcutKeyStroke(0x41, ModifierKeys.None) },
+            "shortcut.command",
+            ShortcutExecutionMode.Command,
             RequireForeground: true,
-            RequestedCommandName: string.Empty,
-            RawGestureText: "A"));
+            RequestedCommandName: "再生/一時停止"));
 
         Assert.Equal(ActionExecutionStatus.Skipped, result.ToActionExecutionResult().Status);
         Assert.Contains("YMM4 not foreground", result.ExecutionMessage);
     }
 
     [Fact]
-    public void Shortcut_executor_reports_send_failure()
+    public void Removed_shortcut_send_returns_unsupported_message()
     {
-        var executor = new YmmShortcutExecutor(
-            new FakeWindowActivator(true, "YMM4 activated"),
-            new FakeShortcutSender { SendTapResult = false, LastFailureDetailValue = "SendInput failed" },
-            new FakeShortcutCommandExecutor());
+        var result = ActionExecutorRegistry.Execute(new ButtonConfig
+        {
+            ActionCategory = ActionCategory.Shortcut.ToString(),
+            ActionId = "shortcut.send",
+            ActionName = "ショートカットキーを送信",
+            Parameter = "Gesture=Ctrl+S;Mode=Tap",
+        }, "SW01", "UI");
 
-        var result = executor.ExecuteTap(new ShortcutExecutionRequest(
-            "scenario-2",
-            "shortcut.send",
-            ShortcutExecutionMode.Tap,
-            new[] { new ShortcutKeyStroke(0x41, ModifierKeys.None) },
-            RequireForeground: false,
-            RequestedCommandName: string.Empty,
-            RawGestureText: "A"));
-
-        Assert.Equal(ActionExecutionStatus.Failed, result.ToActionExecutionResult().Status);
-        Assert.Contains("SendInput failed", result.ExecutionMessage);
+        Assert.Equal(ActionExecutionStatus.Unsupported, result.Status);
+        Assert.Contains("shortcut.send was removed", result.Message);
     }
 
     [Fact]
@@ -477,7 +360,6 @@ public class ExecutorTests
     {
         var executor = new YmmShortcutExecutor(
             new FakeWindowActivator(true, "YMM4 activated"),
-            new FakeShortcutSender(),
             new FakeShortcutCommandExecutor
             {
                 CommandHandler = request => new ShortcutExecutionResult
@@ -487,12 +369,12 @@ public class ExecutorTests
                     ShortcutMode = request.Mode,
                     RequestedCommandName = request.RequestedCommandName,
                     ResolvedCommandName = "PlayProject",
-                    CommandCandidates = "蜀咲函/荳譎ょ●豁｢ (PlayProject)",
+                    CommandCandidates = "再生/一時停止 (PlayProject)",
                     CanExecute = true,
                     ExecuteResult = "Executed",
                     TargetWindowTitle = "YMM4",
                     ExecutionResult = ActionExecutionStatus.Succeeded.ToString(),
-                    ExecutionMessage = "Shortcut command executed: 蜀咲函/荳譎ょ●豁｢",
+                    ExecutionMessage = "Shortcut command executed: 再生/一時停止",
                     Route = "Command",
                 }
             });
@@ -501,16 +383,14 @@ public class ExecutorTests
             "scenario-3",
             "shortcut.command",
             ShortcutExecutionMode.Command,
-            Array.Empty<ShortcutKeyStroke>(),
             RequireForeground: true,
-            RequestedCommandName: "蜀咲函/荳譎ょ●豁｢",
-            RawGestureText: string.Empty));
+            RequestedCommandName: "再生/一時停止"));
 
         var actionResult = result.ToActionExecutionResult();
         Assert.Equal(ActionExecutionStatus.Succeeded, actionResult.Status);
-        Assert.Equal("蜀咲函/荳譎ょ●豁｢", result.RequestedCommandName);
+        Assert.Equal("再生/一時停止", result.RequestedCommandName);
         Assert.Equal("PlayProject", result.ResolvedCommandName);
-        Assert.Equal("蜀咲函/荳譎ょ●豁｢ (PlayProject)", result.CommandCandidates);
+        Assert.Equal("再生/一時停止 (PlayProject)", result.CommandCandidates);
         Assert.True(result.CanExecute);
         Assert.Equal("Executed", result.ExecuteResult);
     }
@@ -520,17 +400,14 @@ public class ExecutorTests
     {
         var executor = new YmmShortcutExecutor(
             new FakeWindowActivator(true, "YMM4 activated"),
-            new FakeShortcutSender(),
             new FakeShortcutCommandExecutor());
 
         var result = executor.ExecuteCommand(new ShortcutExecutionRequest(
             "scenario-4",
             "shortcut.command",
             ShortcutExecutionMode.Command,
-            Array.Empty<ShortcutKeyStroke>(),
             RequireForeground: false,
-            RequestedCommandName: string.Empty,
-            RawGestureText: string.Empty));
+            RequestedCommandName: string.Empty));
 
         Assert.Equal(ActionExecutionStatus.Failed, result.ToActionExecutionResult().Status);
         Assert.Contains("shortcut.command CommandName is empty.", result.ExecutionMessage, StringComparison.OrdinalIgnoreCase);
@@ -639,28 +516,6 @@ public class ExecutorTests
         }
     }
 
-    [Fact]
-    public void Shortcut_send_does_not_use_command_execution_path()
-    {
-        var executor = new YmmShortcutExecutor(
-            new FakeWindowActivator(true, "YMM4 activated"),
-            new FakeShortcutSender(),
-            new ThrowingShortcutCommandExecutor());
-
-        var result = executor.ExecuteTap(new ShortcutExecutionRequest(
-            "scenario-send-only",
-            "shortcut.send",
-            ShortcutExecutionMode.Tap,
-            new[] { new ShortcutKeyStroke(0x41, ModifierKeys.None) },
-            RequireForeground: false,
-            RequestedCommandName: string.Empty,
-            RawGestureText: "A"));
-
-        Assert.Equal(ActionExecutionStatus.Succeeded, result.ToActionExecutionResult().Status);
-        Assert.Equal("SendInput", result.Route);
-        Assert.Equal("Shortcut key sent: A", result.ExecutionMessage);
-    }
-
     private sealed class DummyParameterItem
     {
         public double Y { get; set; }
@@ -699,10 +554,6 @@ public class ExecutorTests
     private sealed class RecordingShortcutExecutor : IShortcutExecutor
     {
         public List<ShortcutExecutionRequest> Commands { get; } = new();
-        public List<ShortcutExecutionRequest> Taps { get; } = new();
-        public List<ShortcutExecutionRequest> Sequences { get; } = new();
-        public List<ShortcutExecutionRequest> KeyDowns { get; } = new();
-        public List<ShortcutExecutionRequest> KeyUps { get; } = new();
         public ShortcutExecutionRequest? LastRequest { get; private set; }
 
         public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
@@ -710,34 +561,6 @@ public class ExecutorTests
             LastRequest = request;
             Commands.Add(request);
             return Success(request, "command");
-        }
-
-        public ShortcutExecutionResult ExecuteTap(ShortcutExecutionRequest request)
-        {
-            LastRequest = request;
-            Taps.Add(request);
-            return Success(request, "tap");
-        }
-
-        public ShortcutExecutionResult ExecuteSequence(ShortcutExecutionRequest request)
-        {
-            LastRequest = request;
-            Sequences.Add(request);
-            return Success(request, "sequence");
-        }
-
-        public ShortcutExecutionResult ExecuteKeyDown(ShortcutExecutionRequest request)
-        {
-            LastRequest = request;
-            KeyDowns.Add(request);
-            return Success(request, "keydown");
-        }
-
-        public ShortcutExecutionResult ExecuteKeyUp(ShortcutExecutionRequest request)
-        {
-            LastRequest = request;
-            KeyUps.Add(request);
-            return Success(request, "keyup");
         }
 
         private static ShortcutExecutionResult Success(ShortcutExecutionRequest request, string mode)
@@ -779,19 +602,6 @@ public class ExecutorTests
         }
     }
 
-    private sealed class FakeShortcutSender : IShortcutSender
-    {
-        public string? LastFailureDetail => LastFailureDetailValue;
-        public bool SendTapResult { get; set; } = true;
-        public string? LastFailureDetailValue { get; set; }
-
-        public bool SendKeyTap(ushort virtualKey) => SendTapResult;
-        public bool SendKeyDown(ushort virtualKey) => SendTapResult;
-        public bool SendKeyUp(ushort virtualKey) => SendTapResult;
-        public bool SendShortcutTap(ShortcutKeyStroke gesture) => SendTapResult;
-        public bool SendShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures) => SendTapResult;
-    }
-
     private sealed class FakeShortcutCommandExecutor : IShortcutCommandExecutor
     {
         public Func<ShortcutExecutionRequest, ShortcutExecutionResult> CommandHandler { get; set; } =
@@ -808,32 +618,5 @@ public class ExecutorTests
 
         public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
             => CommandHandler(request);
-
-        public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
-        {
-            message = string.Empty;
-            resolvedCommandName = string.Empty;
-            return false;
-        }
-
-        public bool TryExecuteShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures, out string message, out string resolvedCommandName)
-        {
-            message = string.Empty;
-            resolvedCommandName = string.Empty;
-            return false;
-        }
-    }
-
-    private sealed class ThrowingShortcutCommandExecutor : IShortcutCommandExecutor
-    {
-        public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
-            => throw new InvalidOperationException("command execution should not be used");
-
-        public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
-            => throw new InvalidOperationException("shortcut command tap should not be used");
-
-        public bool TryExecuteShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures, out string message, out string resolvedCommandName)
-            => throw new InvalidOperationException("shortcut command sequence should not be used");
     }
 }
-

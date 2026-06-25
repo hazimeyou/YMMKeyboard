@@ -15,8 +15,6 @@ namespace YMMKeyboardPlugin.Mapping
         public const string PlusSeekFrameActionName = "シークバーを進める";
         public const string MinusSeekFrameActionName = "シークバーを戻す";
         public const string LoadYmmtCatalogActionName = "YMMT読み込み";
-        public const string KeyAActionName = "A";
-        public const string SpaceActionName = "Space";
         private static readonly HashSet<string> warnedUnknownActions = new(StringComparer.Ordinal);
 
         public static IReadOnlyList<string> AvailableActions { get; } = BuildAvailableActions();
@@ -129,8 +127,6 @@ namespace YMMKeyboardPlugin.Mapping
                 "YMMT読み込み" => LoadYmmtCatalogActionName,
                 "ymmt読み込み" => LoadYmmtCatalogActionName,
                 "LoadYmmtCatalog" => LoadYmmtCatalogActionName,
-                "A" => KeyAActionName,
-                "Space" => SpaceActionName,
                 _ => actionName.Trim(),
             };
         }

@@ -2,80 +2,49 @@
 
 ## Date
 
-- 2026-06-23
-
-## Environment
-
-- YMM4: `ゆっくりMovieMaker v4.53.0.5 Lite`
-- Selected item type: `YukkuriMovieMaker.Project.Items.TextItem`
-
-## Latest analyzed result
-
-- JSON: `ActionTest_20260623_211809.json`
-- Markdown: `ActionTest_20260623_211809.md`
-
-## Latest shortcut.command follow-up
-
-- JSON: `ActionTest_20260625_140414.json`
-- Markdown: `ActionTest_20260625_140414.md`
-- `shortcut.command.play-toggle` succeeded on YMM4 v4.53.0.6 Lite.
-- `shortcut.command.copy` and `shortcut.command.paste` entered the command execution path correctly, but did not match the requested command names in that run.
-- After that run, the executor was updated to search both display names and internal names from the YMM command catalog, and to keep alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`.
-- Real-device confirmation is still needed for `shortcut.command.copy` and `shortcut.command.paste` after this alias and fallback update.
+- 2026-06-26
 
 ## Summary
 
-- Success: 30
-- Failure: 22
-- Skipped: 0
-- Unconfirmed: 0
-- Partial Success: 17
+- Key-send based shortcut actions were removed from the product direction.
+- Remaining shortcut support is `shortcut.command`, which executes YMM command bindings directly.
+- Timeline, ItemParameter, Template, Diagnostics, and the full action test wizard remain supported.
 
-## What is confirmed
+## Removed actions
 
-- All `Command` actions passed in the latest real-device run.
-- `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed.
-- `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
-- The wizard stores both `ExecutionResult` and `UserResult`.
-- `shortcut.send` is now a dedicated Windows input sender path.
-- `shortcut.command` runs the confirmed YMM4 command binding directly and is the clearer path when the requested action is already a known command.
-- `shortcut.command.play-toggle` is now confirmed on YMM4 v4.53.0.6 Lite.
-- `other.key-a` and `other.space` use the same shortcut execution pipeline as `shortcut.send`.
-- Past success history is now loaded from all saved `ActionTest_*.json` files, not only the latest run.
-- The default wizard view hides scenarios whose `ScenarioId` already succeeded in history.
+- `shortcut.send`
+- `other.key-a`
+- `other.space`
 
-## What still needs real-device confirmation
+These actions are no longer listed in `ActionCatalog`, the key-mapping UI, or the full action test wizard.
 
-- `item.parameter.adjust` on `Y`, `Scale`, `Opacity`, and `Rotation` still needs manual confirmation on more item types.
-- `Volume` is item-type dependent.
-- Shortcut actions still depend on YMM4 focus and editor state when they fall back to input sending.
-- `shortcut.command` uses the direct command execution path and is often more stable than input sending when a matching command exists.
-- If `shortcut.command.copy` or `shortcut.command.paste` still fail after alias expansion, the next step should be a wider redesign of YMM command discovery rather than more local alias additions.
-- Some `Partial` actions remain fallback-based by design.
+## Compatibility handling
 
-## Log interpretation
+- Old settings that still contain removed action IDs do not crash.
+- They are treated as removed / unsupported actions.
+- Execution returns a clear message such as:
+  - `shortcut.send was removed. Use shortcut.command or dedicated action instead.`
+- The key-mapping UI shows removed entries as deleted / unsupported so users can replace them.
 
-- `ExecutionResult` means the executor output status.
-- `UserResult` means the manual verdict selected in the wizard.
-- If `ExecutionResult = Succeeded` and `UserResult = Failure`, the code ran, but the visible effect was not confirmed.
-- `ExecutionResult = Succeeded` and `UserResult = Failure` is common for shortcut key sending when the key press itself succeeded but the UI effect was not visible.
+## Wizard behavior
 
-## Success exclusion behavior
+- Historical success exclusion still works by `ScenarioId`.
+- Removed shortcut key-send scenarios are not generated anymore.
+- The wizard keeps `shortcut.command` scenarios and the existing Timeline / Item / ItemParameter / Template scenarios.
 
-- The wizard now loads historical success state from every saved `ActionTest_*.json` file.
-- Scenarios are excluded by `ScenarioId`, not by `ActionId`.
-- `ActionTestRun` saves the excluded `ScenarioId` values in `ExcludedSucceededScenarioIds`.
-- The Markdown report includes a `## 成功済みのため今回除外した項目` section when the current run hid past successes.
-- Use `全件` or `成功済み除外をリセット` when you want to recheck items that already succeeded.
+## Current maintenance direction
+
+- Prefer YMM command execution when a command binding exists.
+- Prefer dedicated executors for Timeline, Item, ItemParameter, and Template actions.
+- Do not add new synthetic key-send actions.
 
 ## Known limitations
 
-- Diagnostics actions are excluded from the full wizard.
-- `Animation`-typed members are updated only through the safe reflection path.
-- `Volume` may not exist on every item type.
-- Shortcut actions try to keep YMM4 foreground when possible, but `shortcut.send` still depends on the app context because it uses input sending.
+- Some `Partial` actions still depend on YMM4 context or fallback behavior.
+- `Volume` remains item-type dependent.
+- `shortcut.command` still depends on the available YMM command bindings in the running build.
 
 ## Notes for maintainers
 
 - Keep `docs/action-list.md`, `docs/action-test-wizard.md`, and the result-store format aligned with `ActionCatalog`.
-- Update the scenario-factory tests if the wizard order changes.
+- If you reintroduce any shortcut-related execution mode, document why command execution or a dedicated executor was not enough.

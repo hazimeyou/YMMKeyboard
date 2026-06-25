@@ -8,6 +8,7 @@ public static class ActionCatalog
     private static readonly IReadOnlyList<ActionDefinition> definitions = BuildDefinitions();
     private static readonly Dictionary<string, ActionDefinition> byKey = definitions.ToDictionary(GetKey, StringComparer.OrdinalIgnoreCase);
     private static readonly Dictionary<string, ActionDefinition> byLegacyName = BuildLegacyMap();
+    private static readonly IReadOnlyDictionary<string, RemovedActionInfo> removedActions = BuildRemovedActions();
 
     public static IReadOnlyList<ActionDefinition> Definitions => definitions;
 
@@ -47,6 +48,28 @@ public static class ActionCatalog
             return definition;
 
         return FindByLegacyName(MappingConverter.NormalizeActionName(config.ActionName));
+    }
+
+    public static bool IsRemovedAction(string? actionId, string? actionName)
+        => TryGetRemovedActionInfo(actionId, actionName, out _);
+
+    public static bool TryGetRemovedActionInfo(string? actionId, string? actionName, out RemovedActionInfo info)
+    {
+        foreach (var key in EnumerateRemovedActionKeys(actionId, actionName))
+        {
+            if (removedActions.TryGetValue(key, out info))
+                return true;
+        }
+
+        info = RemovedActionInfo.Empty;
+        return false;
+    }
+
+    public static string GetRemovedActionDisplayName(string? actionId, string? actionName)
+    {
+        return TryGetRemovedActionInfo(actionId, actionName, out var info)
+            ? $"{info.DisplayName} (削除済み)"
+            : actionName?.Trim() ?? string.Empty;
     }
 
     public static string GetKey(ActionDefinition definition) => GetKey(definition.Category, definition.Id);
@@ -245,45 +268,6 @@ public static class ActionCatalog
 
         list.Add(new ActionDefinition
         {
-            Id = "shortcut.send",
-            DisplayName = "ショートカットキーを送信",
-            Category = ActionCategory.Shortcut,
-            Description = "指定したキーまたはキー組み合わせを送信します。",
-            ImplementationKind = ActionImplementationKind.Shortcut,
-            Parameters = new[]
-            {
-                new ActionParameterDefinition
-                {
-                    Name = "Gesture",
-                    DisplayName = "キー",
-                    Description = "Ctrl+Shift+S のような入力を指定します。",
-                    Kind = ActionParameterKind.Text,
-                    DefaultValue = string.Empty,
-                    IsRequired = true,
-                },
-                new ActionParameterDefinition
-                {
-                    Name = "Mode",
-                    DisplayName = "送信モード",
-                    Description = "Tap / Down / Up / Sequence を指定します。",
-                    Kind = ActionParameterKind.Choice,
-                    DefaultValue = "Tap",
-                    Choices = new[] { "Tap", "Down", "Up", "Sequence" },
-                    IsRequired = true,
-                },
-                new ActionParameterDefinition
-                {
-                    Name = "RequireForeground",
-                    DisplayName = "YMM4を前面確認",
-                    Description = "前面でない場合は送信を止めます。",
-                    Kind = ActionParameterKind.Boolean,
-                    DefaultValue = "false",
-                },
-            },
-        });
-
-        list.Add(new ActionDefinition
-        {
             Id = "template.load",
             DisplayName = "YMMT読み込み",
             Category = ActionCategory.Template,
@@ -385,26 +369,6 @@ public static class ActionCatalog
 
         list.Add(new ActionDefinition
         {
-            Id = "other.key-a",
-            DisplayName = "A",
-            Category = ActionCategory.Other,
-            Description = "A キーを送信します。",
-            ImplementationKind = ActionImplementationKind.Shortcut,
-            LegacyNames = new[] { "A" },
-        });
-
-        list.Add(new ActionDefinition
-        {
-            Id = "other.space",
-            DisplayName = "Space",
-            Category = ActionCategory.Other,
-            Description = "Space キーを送信します。",
-            ImplementationKind = ActionImplementationKind.Shortcut,
-            LegacyNames = new[] { "Space" },
-        });
-
-        list.Add(new ActionDefinition
-        {
             Id = "shortcut.command",
             DisplayName = "YMM command を実行",
             Category = ActionCategory.Shortcut,
@@ -489,5 +453,50 @@ public static class ActionCatalog
             Parameters = parameters,
             LegacyNames = legacyNames,
         };
+    }
+
+    private static IReadOnlyDictionary<string, RemovedActionInfo> BuildRemovedActions()
+    {
+        var map = new Dictionary<string, RemovedActionInfo>(StringComparer.OrdinalIgnoreCase);
+        AddRemovedAction(map, "shortcut.send", "ショートカットキーを送信", new[] { "shortcut.send", "ショートカットキーを送信" });
+        AddRemovedAction(map, "other.key-a", "A", new[] { "other.key-a", "A" });
+        AddRemovedAction(map, "other.space", "Space", new[] { "other.space", "Space" });
+        return map;
+    }
+
+    private static void AddRemovedAction(
+        IDictionary<string, RemovedActionInfo> map,
+        string id,
+        string displayName,
+        IEnumerable<string> keys)
+    {
+        var info = new RemovedActionInfo(
+            id,
+            displayName,
+            $"{id} was removed. Use shortcut.command or dedicated action instead.");
+
+        foreach (var key in keys.Where(key => !string.IsNullOrWhiteSpace(key)))
+            map[key] = info;
+    }
+
+    private static IEnumerable<string> EnumerateRemovedActionKeys(string? actionId, string? actionName)
+    {
+        if (!string.IsNullOrWhiteSpace(actionId))
+            yield return actionId.Trim();
+
+        if (string.IsNullOrWhiteSpace(actionName))
+            yield break;
+
+        var trimmed = actionName.Trim();
+        yield return trimmed;
+
+        var normalized = MappingConverter.NormalizeActionName(trimmed);
+        if (!string.Equals(normalized, trimmed, StringComparison.OrdinalIgnoreCase))
+            yield return normalized;
+    }
+
+    public readonly record struct RemovedActionInfo(string Id, string DisplayName, string Message)
+    {
+        public static RemovedActionInfo Empty => new(string.Empty, string.Empty, string.Empty);
     }
 }

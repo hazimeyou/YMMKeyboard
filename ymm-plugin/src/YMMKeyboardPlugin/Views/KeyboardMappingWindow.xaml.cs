@@ -77,6 +77,21 @@ namespace YMMKeyboardPlugin.Views
                 ?? ActionCatalog.FindByLegacyName(config.ActionName);
         }
 
+        private static bool IsRemovedAction(ButtonConfig config)
+        {
+            return ActionCatalog.IsRemovedAction(config.ActionId, config.ActionName);
+        }
+
+        private static string GetStatusDisplay(ButtonConfig config, ActionDefinition? definition)
+        {
+            if (definition is not null)
+                return definition.SupportStatusDisplayName;
+
+            return IsRemovedAction(config)
+                ? "削除済み / 未対応"
+                : "未設定";
+        }
+
         private ActionDefinition? GetSelectedDefinition()
         {
             return ActionComboBox.SelectedItem as ActionDefinition
@@ -119,7 +134,10 @@ namespace YMMKeyboardPlugin.Views
                 items.Add(new SwitchAssignmentItem
                 {
                     SwitchName = item.SwitchName,
-                    SelectedActionName = definition?.DisplayName ?? MappingConverter.NormalizeActionName(config.ActionName),
+                    SelectedActionName = definition?.DisplayName
+                        ?? (IsRemovedAction(config)
+                            ? ActionCatalog.GetRemovedActionDisplayName(config.ActionId, config.ActionName)
+                            : MappingConverter.NormalizeActionName(config.ActionName)),
                     SelectedActionCategory = definition is null ? string.Empty : definition.Category.ToString(),
                     SelectedActionId = definition?.Id ?? string.Empty,
                     Parameter = config.Parameter,
@@ -300,7 +318,7 @@ namespace YMMKeyboardPlugin.Views
                 : selectedAssignment.Parameter;
 
             var categoryTextSingle = selectedAssignment.SelectedActionCategory;
-            var statusTextSingle = GetSelectedDefinition()?.SupportStatusDisplayName ?? "未設定";
+            var statusTextSingle = GetStatusDisplay(CreateAssignmentConfig(selectedAssignment), GetSelectedDefinition());
             SelectionHintTextBlock.Text =
                 $"選択中: {selectedAssignment.SwitchName}\nカテゴリ: {categoryTextSingle}\n動作: {selectedAssignment.SelectedActionName}\n対応: {statusTextSingle}\nパラメータ: {singleParameter}";
         }
@@ -373,6 +391,17 @@ namespace YMMKeyboardPlugin.Views
                 return "未設定";
 
             return actionName;
+        }
+
+        private static ButtonConfig CreateAssignmentConfig(SwitchAssignmentItem assignment)
+        {
+            return new ButtonConfig
+            {
+                ActionName = assignment.SelectedActionName,
+                ActionCategory = assignment.SelectedActionCategory,
+                ActionId = assignment.SelectedActionId,
+                Parameter = assignment.Parameter,
+            };
         }
 
         private static IEnumerable<Button> FindKeyboardButtons(DependencyObject root)

@@ -41,45 +41,4 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
             Route = "Command",
         };
     }
-
-    public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
-    {
-        var command = Catalog.ResolveByShortcutText(YmmCommandCatalog.BuildShortcutText(gesture));
-        if (command is null)
-        {
-            message = $"No YMM shortcut command matched: {YmmCommandCatalog.BuildShortcutText(gesture)}";
-            resolvedCommandName = string.Empty;
-            return false;
-        }
-
-        var result = Executor.Execute(command.CommandTypeName);
-        message = result.ExecutionMessage;
-        resolvedCommandName = result.ResolvedCommandTypeName;
-        return result.Status == Models.ActionExecutionStatus.Succeeded;
-    }
-
-    public bool TryExecuteShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures, out string message, out string resolvedCommandName)
-    {
-        var executed = 0;
-        var resolvedNames = new List<string>();
-        foreach (var gesture in gestures)
-        {
-            if (!TryExecuteShortcutTap(gesture, out var itemMessage, out var itemName))
-            {
-                message = executed == 0 ? itemMessage : $"Shortcut command sequence partially executed: {executed}";
-                resolvedCommandName = string.Join(", ", resolvedNames);
-                return false;
-            }
-
-            executed++;
-            if (!string.IsNullOrWhiteSpace(itemName))
-                resolvedNames.Add(itemName);
-        }
-
-        message = executed == 0
-            ? "No YMM shortcut command matched."
-            : $"Shortcut command sequence executed: {string.Join(", ", resolvedNames)}";
-        resolvedCommandName = string.Join(", ", resolvedNames);
-        return executed > 0;
-    }
 }

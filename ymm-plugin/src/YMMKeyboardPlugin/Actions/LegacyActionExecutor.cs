@@ -11,8 +11,6 @@ public sealed class LegacyActionExecutor : IActionExecutor
         {
             "other.test-event" => ExecuteTestEvent(context),
             "other.run-full-action-test" => ExecuteFullActionTest(),
-            "other.key-a" => ExecuteTap(0x41, "A"),
-            "other.space" => ExecuteTap(0x20, "Space"),
             _ => ActionExecutionResult.Unsupported($"Unknown Other action: {context.Definition.Id}"),
         };
     }
@@ -28,11 +26,5 @@ public sealed class LegacyActionExecutor : IActionExecutor
         return ActionTestWizardLauncher.Show()
             ? ActionExecutionResult.Success("Opened the full action test wizard.", ActionImplementationKind.DirectApi)
             : ActionExecutionResult.Failed("Failed to open the full action test wizard.");
-    }
-
-    private static ActionExecutionResult ExecuteTap(ushort vk, string name)
-    {
-        var stroke = new ShortcutKeyStroke(vk, System.Windows.Input.ModifierKeys.None);
-        return ShortcutActionExecutor.ExecuteTap(stroke).ToActionExecutionResult();
     }
 }

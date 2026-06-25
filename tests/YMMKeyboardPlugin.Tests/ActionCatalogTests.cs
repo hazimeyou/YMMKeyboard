@@ -28,11 +28,13 @@ public class ActionCatalogTests
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "item.delete" && d.ImplementationKind == ActionImplementationKind.Command);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "item.duplicate" && d.ImplementationKind == ActionImplementationKind.Partial);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "item.parameter.adjust" && d.ImplementationKind == ActionImplementationKind.Partial);
-        Assert.Contains(ActionCatalog.Definitions, d => d.Id == "shortcut.send" && d.ImplementationKind == ActionImplementationKind.Shortcut);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "shortcut.command" && d.ImplementationKind == ActionImplementationKind.Command);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "diagnostics.command-list" && d.ImplementationKind == ActionImplementationKind.DirectApi);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "other.run-full-action-test" && d.ImplementationKind == ActionImplementationKind.DirectApi);
         Assert.Contains(ActionCatalog.Definitions, d => d.Category == ActionCategory.Diagnostics);
+        Assert.DoesNotContain(ActionCatalog.Definitions, d => d.Id == "shortcut.send");
+        Assert.DoesNotContain(ActionCatalog.Definitions, d => d.Id == "other.key-a");
+        Assert.DoesNotContain(ActionCatalog.Definitions, d => d.Id == "other.space");
     }
 
     [Fact]
@@ -58,16 +60,25 @@ public class ActionCatalogTests
         var config = new ButtonConfig
         {
             ActionCategory = ActionCategory.Shortcut.ToString(),
-            ActionId = "shortcut.send",
+            ActionId = "shortcut.command",
             ActionName = "unused",
-            Parameter = "Gesture=Ctrl+S",
+            Parameter = "CommandName=再生/一時停止",
         };
 
         var definition = ActionCatalog.Resolve(config);
 
         Assert.NotNull(definition);
-        Assert.Equal("shortcut.send", definition!.Id);
+        Assert.Equal("shortcut.command", definition!.Id);
         Assert.Equal(ActionCategory.Shortcut, definition.Category);
+    }
+
+    [Fact]
+    public void Removed_actions_are_detected_without_returning_catalog_definitions()
+    {
+        Assert.True(ActionCatalog.IsRemovedAction("shortcut.send", "ショートカットキーを送信"));
+        Assert.True(ActionCatalog.IsRemovedAction("other.key-a", "A"));
+        Assert.True(ActionCatalog.IsRemovedAction("other.space", "Space"));
+        Assert.False(ActionCatalog.IsRemovedAction("shortcut.command", "YMM command を実行"));
     }
 
     [Fact]
