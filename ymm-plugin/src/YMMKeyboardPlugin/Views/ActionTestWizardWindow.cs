@@ -843,7 +843,13 @@ public sealed class ActionTestWizardWindow : Window
             currentEntry.ExecutionStatus = result.Status.ToString();
             currentEntry.ExecutionMessage = result.Message;
             currentEntry.ExecutorName = result.ExecutorName;
+            currentEntry.RequestedCommandName = result.RequestedCommandName;
             currentEntry.ResolvedCommandName = result.ResolvedCommandName;
+            currentEntry.CommandCandidates = result.CommandCandidates;
+            currentEntry.CanExecute = result.CanExecute;
+            currentEntry.ExecuteResult = result.ExecuteResult;
+            currentEntry.TargetWindowTitle = result.TargetWindowTitle;
+            currentEntry.ErrorMessage = result.ErrorMessage;
             currentEntry.ResolvedPropertyName = result.ResolvedPropertyName;
             currentEntry.BeforeValue = result.BeforeValue;
             currentEntry.AfterValue = result.AfterValue;

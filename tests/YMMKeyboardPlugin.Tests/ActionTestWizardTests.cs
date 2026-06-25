@@ -69,6 +69,9 @@ public sealed class ActionTestWizardTests : IDisposable
             "shortcut.send.sequence",
             "shortcut.send.keydown",
             "shortcut.send.keyup",
+            "shortcut.command.play-toggle",
+            "shortcut.command.copy",
+            "shortcut.command.paste",
             "other.key-a",
             "other.space",
             "template.load",
@@ -185,6 +188,19 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.sequence" && scenario.Parameters["Mode"] == "Sequence");
         Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keydown" && scenario.Parameters["Mode"] == "Down");
         Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.send.keyup" && scenario.Parameters["Mode"] == "Up");
+    }
+
+    [Fact]
+    public void Shortcut_command_expands_into_multiple_manual_verification_scenarios()
+    {
+        var scenarios = ActionTestScenarioFactory.CreateScenarios()
+            .Where(scenario => scenario.ActionId == "shortcut.command")
+            .ToList();
+
+        Assert.Equal(3, scenarios.Count);
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.command.play-toggle" && scenario.Parameters["CommandName"] == "再生/一時停止");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.command.copy" && scenario.Parameters["CommandName"] == "コピー");
+        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "shortcut.command.paste" && scenario.Parameters["CommandName"] == "貼り付け");
     }
 
     [Fact]

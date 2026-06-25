@@ -29,6 +29,7 @@ public class ActionCatalogTests
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "item.duplicate" && d.ImplementationKind == ActionImplementationKind.Partial);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "item.parameter.adjust" && d.ImplementationKind == ActionImplementationKind.Partial);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "shortcut.send" && d.ImplementationKind == ActionImplementationKind.Shortcut);
+        Assert.Contains(ActionCatalog.Definitions, d => d.Id == "shortcut.command" && d.ImplementationKind == ActionImplementationKind.Command);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "diagnostics.command-list" && d.ImplementationKind == ActionImplementationKind.DirectApi);
         Assert.Contains(ActionCatalog.Definitions, d => d.Id == "other.run-full-action-test" && d.ImplementationKind == ActionImplementationKind.DirectApi);
         Assert.Contains(ActionCatalog.Definitions, d => d.Category == ActionCategory.Diagnostics);

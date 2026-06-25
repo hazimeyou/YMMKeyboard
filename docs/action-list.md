@@ -89,6 +89,7 @@ Mapping notes:
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
 | `shortcut.send` | `Shortcut` | `N/A` | Tries confirmed YMM4 command bindings first, then activates YMM4 and falls back to `SendInput` via `WindowsInputSender` |
+| `shortcut.command` | `Command` | `N/A` | Directly executes a named YMM4 command binding through the shared command executor path |
 | `other.key-a` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 | `other.space` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 
@@ -96,7 +97,9 @@ Shortcut notes:
 
 - `KeyGesture` is not used in the executor
 - `shortcut.send` first resolves a confirmed YMM4 shortcut binding and executes the command directly when possible
+- `shortcut.command` directly executes a named YMM4 command binding
 - `other.key-a` and `other.space` use the same shortcut executor path as `shortcut.send`
+- `Command` and `Shortcut` are now separate execution modes in this area: `shortcut.command` is the direct command mode, and `shortcut.send` is the key-sending mode with command fallback
 - If no confirmed command matches, the executor activates YMM4 when possible and falls back to `SendInput`
 - Tap, sequence, key down, and key up are all handled by the same shortcut executor
 - The executor logs the target window, foreground state, requested send count, and actual send count

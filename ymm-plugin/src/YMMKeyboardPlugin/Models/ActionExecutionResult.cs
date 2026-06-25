@@ -17,7 +17,14 @@ public sealed class ActionExecutionResult
     public string ExecutionResult { get; set; } = string.Empty;
     public string ExecutionMessage { get; set; } = string.Empty;
     public string ExecutorName { get; set; } = string.Empty;
+    public string RequestedCommandName { get; set; } = string.Empty;
     public string ResolvedCommandName { get; set; } = string.Empty;
+    public string CommandCandidates { get; set; } = string.Empty;
+    public bool? CanExecute { get; set; }
+    public string ExecuteResult { get; set; } = string.Empty;
+    public string TargetWindowTitle { get; set; } = string.Empty;
+    public string TargetProcessName { get; set; } = string.Empty;
+    public string ErrorMessage { get; set; } = string.Empty;
     public string ResolvedPropertyName { get; set; } = string.Empty;
     public string BeforeValue { get; set; } = string.Empty;
     public string AfterValue { get; set; } = string.Empty;

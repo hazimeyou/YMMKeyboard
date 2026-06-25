@@ -60,6 +60,48 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
         }
     }
 
+    public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
+    {
+        var result = CreateCommandBaseResult(request);
+        try
+        {
+            result = EnsureForeground(result, request.RequireForeground);
+            if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
+                return result;
+
+            if (string.IsNullOrWhiteSpace(request.RequestedCommandName))
+                return Fail(result, "Requested command name is empty.");
+
+            var commandResult = CommandExecutor.ExecuteCommand(request);
+            result = result with
+            {
+                Route = "Command",
+                RequestedCommandName = commandResult.RequestedCommandName,
+                ResolvedCommandName = commandResult.ResolvedCommandName,
+                CommandCandidates = commandResult.CommandCandidates,
+                CanExecute = commandResult.CanExecute,
+                ExecuteResult = commandResult.ExecuteResult,
+                ErrorMessage = commandResult.ErrorMessage,
+                TargetWindowTitle = commandResult.TargetWindowTitle,
+                TargetProcessName = commandResult.TargetProcessName,
+                BeforeForegroundWindowTitle = commandResult.BeforeForegroundWindowTitle,
+                AfterForegroundWindowTitle = commandResult.AfterForegroundWindowTitle,
+                ActivateYmmResult = commandResult.ActivateYmmResult,
+                ExecutionResult = commandResult.ExecutionResult,
+                ExecutionMessage = commandResult.ExecutionMessage,
+                ExceptionType = commandResult.ExceptionType,
+                ExceptionMessage = commandResult.ExceptionMessage,
+                StackTrace = commandResult.StackTrace,
+            };
+            Log(result);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            return Fail(result, ex);
+        }
+    }
+
     public ShortcutExecutionResult ExecuteSequence(ShortcutExecutionRequest request)
     {
         var result = CreateBaseResult(request, request.Gestures.FirstOrDefault(), "Sequence");
@@ -255,10 +297,25 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
             ScenarioId = request.ScenarioId,
             ActionId = request.ActionId,
             ShortcutMode = request.Mode,
+            RequestedCommandName = request.RequestedCommandName,
             Key = KeyInterop.KeyFromVirtualKey(stroke.VirtualKey).ToString(),
             Modifiers = stroke.Modifiers.ToString(),
             SequenceCount = request.Gestures.Count,
             Route = route,
+            ExecutionMessage = string.Empty,
+        };
+    }
+
+    private static ShortcutExecutionResult CreateCommandBaseResult(ShortcutExecutionRequest request)
+    {
+        return new ShortcutExecutionResult
+        {
+            ScenarioId = request.ScenarioId,
+            ActionId = request.ActionId,
+            ShortcutMode = request.Mode,
+            RequestedCommandName = request.RequestedCommandName,
+            SequenceCount = 0,
+            Route = "Command",
             ExecutionMessage = string.Empty,
         };
     }

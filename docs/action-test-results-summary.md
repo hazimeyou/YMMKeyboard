@@ -29,6 +29,7 @@
 - `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
 - The wizard stores both `ExecutionResult` and `UserResult`.
 - `shortcut.send` first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
+- `shortcut.command` runs the confirmed YMM4 command binding directly and is the clearer path when the requested action is already a known command.
 - `other.key-a` and `other.space` use the same shortcut execution pipeline as `shortcut.send`.
 
 ## What still needs real-device confirmation
@@ -36,6 +37,7 @@
 - `item.parameter.adjust` on `Y`, `Scale`, `Opacity`, and `Rotation` now uses the safe `Animation.AddToEachValues(double)` path, but it still needs manual confirmation on more item types.
 - `Volume` is item-type dependent.
 - Shortcut actions first try the YMM4 command binding path, then fall back to input sending when needed.
+- `shortcut.command` uses the direct command execution path and is often more stable than input sending when a matching command exists.
 - The shortcut executor logs target window, foreground state, and requested versus actual send count.
 - Some `Partial` actions remain fallback-based by design.
 

@@ -41,7 +41,7 @@ Each session saves:
 
 - JSON is the structured source of truth.
 - Markdown is the human-readable report.
-- Both include `ScenarioId`, `ActionId`, `UserMemo`, `ExecutionResult`, `ExecutionMessage`, `ExecutorName`, `ResolvedCommandName`, `ResolvedPropertyName`, `BeforeValue`, `AfterValue`, `ExceptionMessage`, and `LogFilePath`.
+- Both include `ScenarioId`, `ActionId`, `UserMemo`, `ExecutionResult`, `ExecutionMessage`, `ExecutorName`, `RequestedCommandName`, `ResolvedCommandName`, `CommandCandidates`, `CanExecute`, `ExecuteResult`, `TargetWindowTitle`, `ErrorMessage`, `ResolvedPropertyName`, `BeforeValue`, `AfterValue`, `ExceptionMessage`, and `LogFilePath`.
 
 ## Result meanings
 
@@ -82,6 +82,7 @@ The wizard includes the currently implemented, testable actions from `ActionCata
 - item command actions
 - item parameter actions
 - shortcut actions
+- shortcut command actions
 - direct API actions
 
 ## Excluded actions
@@ -102,6 +103,7 @@ Diagnostics actions are excluded from the full verification flow:
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
 - Shortcut actions first resolve confirmed YMM4 shortcut bindings, then fall back to input sending when needed.
+- `shortcut.command` directly executes a known YMM4 command binding and is the preferred route when the command is already known.
 - Tap, sequence, key down, and key up share the same shortcut execution pipeline.
 - The fallback path still depends on YMM4 focus and editor state.
 - Scenarios that already succeeded in the latest saved run are hidden from the next wizard run until a newer result set is saved.

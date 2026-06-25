@@ -80,12 +80,12 @@ public static class ActionTestResultStore
         sb.AppendLine($"- StartedAt: {run.StartedAt:O}");
         sb.AppendLine($"- FinishedAt: {run.FinishedAt:O}");
         sb.AppendLine();
-        sb.AppendLine("| ScenarioId | ActionId | DisplayName | Category | ImplementationKind | CommandStatus | UserResult | ExecutionResult | ExecutionMessage | ExecutorName | ResolvedCommandName | ResolvedPropertyName | BeforeValue | AfterValue | ExceptionMessage | LogFilePath | UserMemo | StartedAt | FinishedAt | ElapsedSeconds |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| ScenarioId | ActionId | DisplayName | Category | ImplementationKind | CommandStatus | UserResult | ExecutionResult | ExecutionMessage | ExecutorName | RequestedCommandName | ResolvedCommandName | CommandCandidates | CanExecute | ExecuteResult | TargetWindowTitle | ErrorMessage | ResolvedPropertyName | BeforeValue | AfterValue | ExceptionMessage | LogFilePath | UserMemo | StartedAt | FinishedAt | ElapsedSeconds |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
 
         foreach (var result in run.Results)
         {
-            sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.DisplayName)} | {Escape(result.Category)} | {Escape(result.ImplementationKind)} | {Escape(result.CommandStatus)} | {Escape(result.UserResult)} | {Escape(result.ExecutionResult)} | {Escape(result.ExecutionMessage)} | {Escape(result.ExecutorName)} | {Escape(result.ResolvedCommandName)} | {Escape(result.ResolvedPropertyName)} | {Escape(result.BeforeValue)} | {Escape(result.AfterValue)} | {Escape(result.ExceptionMessage)} | {Escape(result.LogFilePath)} | {Escape(result.UserMemo)} | {result.StartedAt:O} | {result.FinishedAt:O} | {result.ElapsedSeconds.ToString("0.###", CultureInfo.InvariantCulture)} |");
+            sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.DisplayName)} | {Escape(result.Category)} | {Escape(result.ImplementationKind)} | {Escape(result.CommandStatus)} | {Escape(result.UserResult)} | {Escape(result.ExecutionResult)} | {Escape(result.ExecutionMessage)} | {Escape(result.ExecutorName)} | {Escape(result.RequestedCommandName)} | {Escape(result.ResolvedCommandName)} | {Escape(result.CommandCandidates)} | {Escape(result.CanExecute?.ToString() ?? string.Empty)} | {Escape(result.ExecuteResult)} | {Escape(result.TargetWindowTitle)} | {Escape(result.ErrorMessage)} | {Escape(result.ResolvedPropertyName)} | {Escape(result.BeforeValue)} | {Escape(result.AfterValue)} | {Escape(result.ExceptionMessage)} | {Escape(result.LogFilePath)} | {Escape(result.UserMemo)} | {result.StartedAt:O} | {result.FinishedAt:O} | {result.ElapsedSeconds.ToString("0.###", CultureInfo.InvariantCulture)} |");
         }
 
         var manualFailures = run.Results

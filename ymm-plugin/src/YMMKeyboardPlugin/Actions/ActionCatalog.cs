@@ -403,6 +403,35 @@ public static class ActionCatalog
             LegacyNames = new[] { "Space" },
         });
 
+        list.Add(new ActionDefinition
+        {
+            Id = "shortcut.command",
+            DisplayName = "YMM command を実行",
+            Category = ActionCategory.Shortcut,
+            Description = "YMM4 の command binding を直接実行します。",
+            ImplementationKind = ActionImplementationKind.Command,
+            Parameters = new[]
+            {
+                new ActionParameterDefinition
+                {
+                    Name = "CommandName",
+                    DisplayName = "Command 名",
+                    Description = "再生/一時停止、コピー、貼り付け、削除などを指定します。",
+                    Kind = ActionParameterKind.Text,
+                    DefaultValue = string.Empty,
+                    IsRequired = true,
+                },
+                new ActionParameterDefinition
+                {
+                    Name = "RequireForeground",
+                    DisplayName = "YMM4 を前面化",
+                    Description = "前面化できない場合は失敗にします。",
+                    Kind = ActionParameterKind.Boolean,
+                    DefaultValue = "true",
+                },
+            },
+        });
+
         return list;
     }
 

@@ -9,15 +9,21 @@ public sealed record ShortcutExecutionRequest(
     ShortcutExecutionMode Mode,
     IReadOnlyList<ShortcutKeyStroke> Gestures,
     bool RequireForeground,
+    string RequestedCommandName,
     string RawGestureText)
 {
     public static ShortcutExecutionRequest From(ActionExecutionContext context)
     {
         var gestureText = context.Parameters.GetValueOrDefault("Gesture") ?? context.Parameters.GetValueOrDefault("Key") ?? string.Empty;
+        var requestedCommandName = context.Parameters.GetValueOrDefault("CommandName")
+            ?? context.Parameters.GetValueOrDefault("Command")
+            ?? gestureText;
         var modeText = (context.Parameters.GetValueOrDefault("Mode") ?? "Tap").Trim();
         var requireForeground = TryParseBool(context.Parameters.GetValueOrDefault("RequireForeground"));
 
-        var mode = modeText.Equals("sequence", StringComparison.OrdinalIgnoreCase)
+        var mode = modeText.Equals("command", StringComparison.OrdinalIgnoreCase)
+            ? ShortcutExecutionMode.Command
+            : modeText.Equals("sequence", StringComparison.OrdinalIgnoreCase)
             ? ShortcutExecutionMode.Sequence
             : modeText.Equals("down", StringComparison.OrdinalIgnoreCase)
                 ? ShortcutExecutionMode.KeyDown
@@ -34,7 +40,7 @@ public sealed record ShortcutExecutionRequest(
                     gestures.Add(stroke);
             }
         }
-        else if (WindowsInputSender.TryParseShortcutKeyStroke(gestureText, out var stroke, out _))
+        else if (mode != ShortcutExecutionMode.Command && WindowsInputSender.TryParseShortcutKeyStroke(gestureText, out var stroke, out _))
         {
             gestures.Add(stroke);
         }
@@ -45,6 +51,7 @@ public sealed record ShortcutExecutionRequest(
             mode,
             gestures,
             requireForeground,
+            requestedCommandName,
             gestureText);
     }
 

@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Windows.Input;
 using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Logging;
+using YMMKeyboardPlugin.Models;
 
 namespace YMMKeyboardPlugin.Actions;
 
@@ -13,6 +14,64 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
     private static Type? cachedCommandSettingsType;
     private static Type? cachedCommandTypeEnumType;
     private static object? cachedDefaultInstance;
+
+    public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
+    {
+        var result = new ShortcutExecutionResult
+        {
+            ScenarioId = request.ScenarioId,
+            ActionId = request.ActionId,
+            ShortcutMode = request.Mode,
+            RequestedCommandName = request.RequestedCommandName,
+            Route = "Command",
+        };
+
+        try
+        {
+            var requestedCommandName = request.RequestedCommandName?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(requestedCommandName))
+            {
+                return FailCommand(result, ActionExecutionStatus.Failed, "Requested command name is empty.", string.Empty, string.Empty, Array.Empty<string>(), null);
+            }
+
+            var command = ResolveCommandByName(requestedCommandName);
+            if (command is null)
+            {
+                var candidates = GetAvailableCommands()
+                    .Where(info => NameMatches(info, requestedCommandName, NormalizeShortcutText(requestedCommandName)))
+                    .Select(GetCommandCandidateText)
+                    .ToArray();
+
+                return FailCommand(result, ActionExecutionStatus.Failed, $"No YMM command matched: {requestedCommandName}", requestedCommandName, string.Empty, candidates, false);
+            }
+
+            var commandCandidates = new[]
+            {
+                GetCommandCandidateText(command),
+            };
+
+            var execution = TryExecuteResolvedCommand(command, requestedCommandName);
+            return result with
+            {
+                RequestedCommandName = requestedCommandName,
+                ResolvedCommandName = command.CommandTypeName,
+                CommandCandidates = string.Join(", ", commandCandidates),
+                CanExecute = execution.CanExecute,
+                ExecuteResult = execution.ExecuteResult,
+                TargetWindowTitle = execution.TargetWindowTitle,
+                ErrorMessage = execution.ErrorMessage,
+                ExecutionResult = execution.ExecutionResult,
+                ExecutionMessage = execution.ExecutionMessage,
+                ExceptionType = execution.ExceptionType,
+                ExceptionMessage = execution.ExceptionMessage,
+                StackTrace = execution.StackTrace,
+            };
+        }
+        catch (Exception ex)
+        {
+            return FailCommand(result, ActionExecutionStatus.Failed, ex.Message, requestedCommandName: request.RequestedCommandName, resolvedCommandName: string.Empty, candidates: Array.Empty<string>(), canExecute: null, ex);
+        }
+    }
 
     public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
     {
@@ -25,14 +84,14 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
             return false;
         }
 
-        if (!TryExecuteCommand(command.CommandTypeName, out message))
+        var execution = TryExecuteResolvedCommand(command, shortcutText);
+        message = execution.ExecutionMessage;
+        resolvedCommandName = execution.ResolvedCommandName;
+        if (!string.Equals(execution.ExecutionResult, ActionExecutionStatus.Succeeded.ToString(), StringComparison.OrdinalIgnoreCase))
         {
-            resolvedCommandName = string.Empty;
             return false;
         }
 
-        resolvedCommandName = command.CommandTypeName;
-        message = $"Shortcut command executed: {command.DisplayName} ({command.TextWithShortcut})";
         return true;
     }
 
@@ -147,64 +206,126 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
         return null;
     }
 
-    private static bool TryExecuteCommand(string commandTypeName, out string message)
+    private ShortcutCommandInfo? ResolveCommandByName(string requestedCommandName)
     {
-        message = string.Empty;
+        var normalizedRequested = NormalizeShortcutText(requestedCommandName);
+        foreach (var command in GetAvailableCommands())
+        {
+            if (NameMatches(command, requestedCommandName, normalizedRequested))
+                return command;
+        }
+
+        return null;
+    }
+
+    private static bool NameMatches(ShortcutCommandInfo command, string requestedCommandName, string normalizedRequested)
+    {
+        if (string.Equals(command.CommandTypeName, requestedCommandName, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(command.DisplayName, requestedCommandName, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(NormalizeShortcutText(command.TextWithShortcut), normalizedRequested, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (string.Equals(NormalizeShortcutText(ExtractShortcutText(command.TextWithShortcut)), normalizedRequested, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return false;
+    }
+
+    private static string GetCommandCandidateText(ShortcutCommandInfo command)
+        => $"{command.DisplayName} ({command.CommandTypeName})";
+
+    private static ShortcutExecutionResult FailCommand(
+        ShortcutExecutionResult result,
+        ActionExecutionStatus status,
+        string message,
+        string requestedCommandName,
+        string resolvedCommandName,
+        IReadOnlyList<string> candidates,
+        bool? canExecute,
+        Exception? exception = null)
+    {
+        return result with
+        {
+            ExecutionResult = status.ToString(),
+            ExecutionMessage = message,
+            RequestedCommandName = requestedCommandName,
+            ResolvedCommandName = resolvedCommandName,
+            CommandCandidates = string.Join(", ", candidates),
+            CanExecute = canExecute,
+            ExecuteResult = status == ActionExecutionStatus.Succeeded ? "Executed" : status.ToString(),
+            ErrorMessage = message,
+            ExceptionType = exception?.GetType().FullName ?? string.Empty,
+            ExceptionMessage = exception?.Message ?? string.Empty,
+            StackTrace = exception?.StackTrace ?? string.Empty,
+        };
+    }
+
+    private static ShortcutExecutionResult TryExecuteResolvedCommand(ShortcutCommandInfo command, string requestedCommandName)
+    {
+        var result = new ShortcutExecutionResult
+        {
+            RequestedCommandName = requestedCommandName,
+            ResolvedCommandName = command.CommandTypeName,
+            CommandCandidates = GetCommandCandidateText(command),
+            Route = "Command",
+        };
+
         var commandSettingsType = ResolveCommandSettingsType();
         var commandTypeEnumType = ResolveCommandTypeEnumType();
         var defaultInstance = ResolveDefaultInstance(commandSettingsType);
         if (commandSettingsType is null || commandTypeEnumType is null || defaultInstance is null)
         {
-            message = "YMM command settings unavailable.";
-            return false;
+            return FailCommand(result, ActionExecutionStatus.Failed, "YMM command settings unavailable.", requestedCommandName, command.CommandTypeName, new[] { GetCommandCandidateText(command) }, false);
         }
 
         try
         {
-            if (!Enum.IsDefined(commandTypeEnumType, commandTypeName))
+            if (!Enum.IsDefined(commandTypeEnumType, command.CommandTypeName))
             {
-                message = $"YMM command not found: {commandTypeName}";
-                return false;
+                return FailCommand(result, ActionExecutionStatus.Failed, $"YMM command not found: {command.CommandTypeName}", requestedCommandName, command.CommandTypeName, new[] { GetCommandCandidateText(command) }, false);
             }
 
-            var commandTypeValue = Enum.Parse(commandTypeEnumType, commandTypeName);
+            var commandTypeValue = Enum.Parse(commandTypeEnumType, command.CommandTypeName);
             var indexer = FindIndexer(commandSettingsType, commandTypeEnumType);
             var routedCommand = indexer?.GetValue(defaultInstance, new[] { commandTypeValue }) as ICommand;
             if (routedCommand is null)
             {
-                message = $"YMM command not resolved: {commandTypeName}";
-                return false;
+                return FailCommand(result, ActionExecutionStatus.Failed, $"YMM command not resolved: {command.CommandTypeName}", requestedCommandName, command.CommandTypeName, new[] { GetCommandCandidateText(command) }, false);
             }
 
-            if (routedCommand is RoutedCommand routedCommandEx)
+            var canExecute = routedCommand is RoutedCommand routedCommandEx
+                ? routedCommandEx.CanExecute(null, null)
+                : routedCommand.CanExecute(null);
+
+            if (!canExecute)
             {
-                if (!routedCommandEx.CanExecute(null, null))
-                {
-                    message = $"YMM command cannot execute: {commandTypeName}";
-                    return false;
-                }
-
-                routedCommandEx.Execute(null, null);
+                return FailCommand(result, ActionExecutionStatus.Partial, $"YMM command cannot execute: {command.CommandTypeName}", requestedCommandName, command.CommandTypeName, new[] { GetCommandCandidateText(command) }, false);
             }
+
+            if (routedCommand is RoutedCommand routedCommandExec)
+                routedCommandExec.Execute(null, null);
             else
-            {
-                if (!routedCommand.CanExecute(null))
-                {
-                    message = $"YMM command cannot execute: {commandTypeName}";
-                    return false;
-                }
-
                 routedCommand.Execute(null);
-            }
 
-            PluginLogger.Info("YmmShortcutCommandExecutor", $"Executed YMM shortcut command: {commandTypeName}");
-            return true;
+            PluginLogger.Info("YmmShortcutCommandExecutor", $"Executed YMM shortcut command: {command.CommandTypeName}");
+            return result with
+            {
+                ExecutionResult = ActionExecutionStatus.Succeeded.ToString(),
+                ExecutionMessage = $"Shortcut command executed: {command.DisplayName}",
+                ExecuteResult = "Executed",
+                CanExecute = true,
+                CommandCandidates = GetCommandCandidateText(command),
+                ErrorMessage = string.Empty,
+            };
         }
         catch (Exception ex)
         {
-            message = ex.Message;
-            PluginLogger.Warn("YmmShortcutCommandExecutor", $"Execute failed for {commandTypeName}: {ex.Message}");
-            return false;
+            PluginLogger.Warn("YmmShortcutCommandExecutor", $"Execute failed for {command.CommandTypeName}: {ex.Message}");
+            return FailCommand(result, ActionExecutionStatus.Failed, ex.Message, requestedCommandName, command.CommandTypeName, new[] { GetCommandCandidateText(command) }, false, ex);
         }
     }
 

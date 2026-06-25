@@ -143,6 +143,24 @@ public static class ActionTestScenarioFactory
             ["RequireForeground"] = "false",
         }, "KeyUp の送信を確認します。", "テスト開始で A の離上を送信します。", "キー離上のみが送信されます。", "離上イベントの確認。");
 
+        AddScenario(scenarios, "shortcut.command", "shortcut.command.play-toggle", "再生/一時停止", new Dictionary<string, string>
+        {
+            ["CommandName"] = "再生/一時停止",
+            ["RequireForeground"] = "true",
+        }, "YMM4 の command binding を直接実行します。", "YMM command の直接実行経路を確認します。", "command 実行が成功すれば成功です。", "command 実行経路の確認用です。");
+
+        AddScenario(scenarios, "shortcut.command", "shortcut.command.copy", "コピー", new Dictionary<string, string>
+        {
+            ["CommandName"] = "コピー",
+            ["RequireForeground"] = "true",
+        }, "YMM4 の command binding を直接実行します。", "YMM command の直接実行経路を確認します。", "command 実行が成功すれば成功です。", "command 実行経路の確認用です。");
+
+        AddScenario(scenarios, "shortcut.command", "shortcut.command.paste", "貼り付け", new Dictionary<string, string>
+        {
+            ["CommandName"] = "貼り付け",
+            ["RequireForeground"] = "true",
+        }, "YMM4 の command binding を直接実行します。", "YMM command の直接実行経路を確認します。", "command 実行が成功すれば成功です。", "command 実行経路の確認用です。");
+
         AddIfExists(scenarios, "other.key-a");
         AddIfExists(scenarios, "other.space");
     }

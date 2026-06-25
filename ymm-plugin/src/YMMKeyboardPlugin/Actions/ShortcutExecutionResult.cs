@@ -9,6 +9,7 @@ public sealed record ShortcutExecutionResult
     public string ScenarioId { get; init; } = string.Empty;
     public string ActionId { get; init; } = string.Empty;
     public ShortcutExecutionMode ShortcutMode { get; init; }
+    public string RequestedCommandName { get; init; } = string.Empty;
     public string Key { get; init; } = string.Empty;
     public string Modifiers { get; init; } = string.Empty;
     public int SequenceCount { get; init; }
@@ -21,6 +22,10 @@ public sealed record ShortcutExecutionResult
     public int SendInputActualCount { get; init; }
     public string ExecutionResult { get; init; } = string.Empty;
     public string ExecutionMessage { get; init; } = string.Empty;
+    public string CommandCandidates { get; init; } = string.Empty;
+    public bool? CanExecute { get; init; }
+    public string ExecuteResult { get; init; } = string.Empty;
+    public string ErrorMessage { get; init; } = string.Empty;
     public string ExceptionType { get; init; } = string.Empty;
     public string ExceptionMessage { get; init; } = string.Empty;
     public string StackTrace { get; init; } = string.Empty;
@@ -52,7 +57,14 @@ public sealed record ShortcutExecutionResult
         result.ExecutorName = Route;
         result.ExecutionResult = ExecutionResult;
         result.ExecutionMessage = ExecutionMessage;
+        result.RequestedCommandName = RequestedCommandName;
         result.ResolvedCommandName = ResolvedCommandName;
+        result.CommandCandidates = CommandCandidates;
+        result.CanExecute = CanExecute;
+        result.ExecuteResult = ExecuteResult;
+        result.TargetWindowTitle = TargetWindowTitle;
+        result.TargetProcessName = TargetProcessName;
+        result.ErrorMessage = ErrorMessage;
         result.ExceptionType = ExceptionType;
         result.ExceptionMessage = ExceptionMessage;
         result.StackTrace = StackTrace;
@@ -62,9 +74,10 @@ public sealed record ShortcutExecutionResult
     public string BuildLogMessage()
     {
         var sb = new StringBuilder();
-        sb.Append($"ScenarioId={ScenarioId}; ActionId={ActionId}; Mode={ShortcutMode}; Key={Key}; Modifiers={Modifiers}; SequenceCount={SequenceCount}; ");
+        sb.Append($"ScenarioId={ScenarioId}; ActionId={ActionId}; Mode={ShortcutMode}; RequestedCommandName={RequestedCommandName}; Key={Key}; Modifiers={Modifiers}; SequenceCount={SequenceCount}; ");
         sb.Append($"TargetWindowTitle={TargetWindowTitle}; TargetProcessName={TargetProcessName}; BeforeForegroundWindowTitle={BeforeForegroundWindowTitle}; AfterForegroundWindowTitle={AfterForegroundWindowTitle}; ");
         sb.Append($"ActivateYmmResult={ActivateYmmResult}; SendInputRequestedCount={SendInputRequestedCount}; SendInputActualCount={SendInputActualCount}; ");
+        sb.Append($"CommandCandidates={CommandCandidates}; CanExecute={CanExecute}; ExecuteResult={ExecuteResult}; ErrorMessage={ErrorMessage}; ");
         sb.Append($"ExecutionResult={ExecutionResult}; ExecutionMessage={ExecutionMessage}");
         if (!string.IsNullOrWhiteSpace(ExceptionType))
             sb.Append($"; Exception={ExceptionType}: {ExceptionMessage}");
