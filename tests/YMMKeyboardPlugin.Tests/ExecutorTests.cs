@@ -537,140 +537,128 @@ public class ExecutorTests
     }
 
     [Fact]
-    public void Shortcut_command_executor_uses_copy_aliases_for_main_window_fallback()
+    public void Shortcut_command_catalog_resolves_copy_aliases()
     {
-        var previousProvider = YmmShortcutCommandExecutor.AvailableCommandsProvider;
-        var previousNamesProvider = YmmShortcutCommandExecutor.MainWindowCommandNamesProvider;
-        var previousInvoker = YmmShortcutCommandExecutor.MainWindowCommandInvoker;
-        IReadOnlyList<string>? capturedCandidates = null;
+        var previousProvider = YmmCommandCatalog.AvailableCommandsProvider;
 
         try
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = () => Array.Empty<ShortcutCommandInfo>();
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = () => new[] { "TimelineCopy", "TimelinePaste" };
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = (IReadOnlyList<string> commandNames, out string resolvedCommandName) =>
+            YmmCommandCatalog.AvailableCommandsProvider = () => new[]
             {
-                capturedCandidates = commandNames.ToArray();
-                resolvedCommandName = "TimelineCopy";
-                return true;
+                new YmmCommandInfo
+                {
+                    CommandTypeName = "Copy",
+                    DisplayName = "コピー(_C)",
+                    TextWithShortcut = "コピー(_C)",
+                    RoutedCommandName = "Copy",
+                    RoutedCommandText = "コピー",
+                },
             };
 
-            var executor = new YmmShortcutCommandExecutor();
-            var result = executor.ExecuteCommand(new ShortcutExecutionRequest(
-                "scenario-copy",
-                "shortcut.command",
-                ShortcutExecutionMode.Command,
-                Array.Empty<ShortcutKeyStroke>(),
-                RequireForeground: false,
-                RequestedCommandName: "コピー",
-                RawGestureText: string.Empty));
+            var catalog = new YmmCommandCatalog();
+            var command = catalog.ResolveByRequestedName("コピー");
 
-            Assert.Equal(ActionExecutionStatus.Succeeded, result.ToActionExecutionResult().Status);
-            Assert.Equal("TimelineCopy", result.ResolvedCommandName);
-            Assert.NotNull(capturedCandidates);
-            Assert.Contains("コピー", capturedCandidates!);
-            Assert.Contains("Copy", capturedCandidates!);
-            Assert.Contains("CopyItem", capturedCandidates!);
-            Assert.Contains("TimelineCopy", capturedCandidates!);
-            Assert.Contains("EditorCopy", capturedCandidates!);
+            Assert.NotNull(command);
+            Assert.Equal("Copy", command!.CommandTypeName);
         }
         finally
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = previousProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = previousNamesProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = previousInvoker;
+            YmmCommandCatalog.AvailableCommandsProvider = previousProvider;
         }
     }
 
     [Fact]
-    public void Shortcut_command_executor_uses_paste_aliases_for_main_window_fallback()
+    public void Shortcut_command_catalog_resolves_paste_aliases()
     {
-        var previousProvider = YmmShortcutCommandExecutor.AvailableCommandsProvider;
-        var previousNamesProvider = YmmShortcutCommandExecutor.MainWindowCommandNamesProvider;
-        var previousInvoker = YmmShortcutCommandExecutor.MainWindowCommandInvoker;
-        IReadOnlyList<string>? capturedCandidates = null;
+        var previousProvider = YmmCommandCatalog.AvailableCommandsProvider;
 
         try
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = () => Array.Empty<ShortcutCommandInfo>();
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = () => new[] { "EditorPaste", "TimelinePaste" };
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = (IReadOnlyList<string> commandNames, out string resolvedCommandName) =>
+            YmmCommandCatalog.AvailableCommandsProvider = () => new[]
             {
-                capturedCandidates = commandNames.ToArray();
-                resolvedCommandName = "EditorPaste";
-                return true;
+                new YmmCommandInfo
+                {
+                    CommandTypeName = "Paste",
+                    DisplayName = "貼り付け(_P)",
+                    TextWithShortcut = "貼り付け(_P)",
+                    RoutedCommandName = "Paste",
+                    RoutedCommandText = "貼り付け",
+                },
             };
 
-            var executor = new YmmShortcutCommandExecutor();
-            var result = executor.ExecuteCommand(new ShortcutExecutionRequest(
-                "scenario-paste",
-                "shortcut.command",
-                ShortcutExecutionMode.Command,
-                Array.Empty<ShortcutKeyStroke>(),
-                RequireForeground: false,
-                RequestedCommandName: "貼り付け",
-                RawGestureText: string.Empty));
+            var catalog = new YmmCommandCatalog();
+            var command = catalog.ResolveByRequestedName("貼り付け");
 
-            Assert.Equal(ActionExecutionStatus.Succeeded, result.ToActionExecutionResult().Status);
-            Assert.Equal("EditorPaste", result.ResolvedCommandName);
-            Assert.NotNull(capturedCandidates);
-            Assert.Contains("貼り付け", capturedCandidates!);
-            Assert.Contains("Paste", capturedCandidates!);
-            Assert.Contains("PasteItem", capturedCandidates!);
-            Assert.Contains("TimelinePaste", capturedCandidates!);
-            Assert.Contains("EditorPaste", capturedCandidates!);
+            Assert.NotNull(command);
+            Assert.Equal("Paste", command!.CommandTypeName);
         }
         finally
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = previousProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = previousNamesProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = previousInvoker;
+            YmmCommandCatalog.AvailableCommandsProvider = previousProvider;
         }
     }
 
     [Fact]
     public void Shortcut_command_executor_reports_near_candidates_on_no_match()
     {
-        var previousProvider = YmmShortcutCommandExecutor.AvailableCommandsProvider;
-        var previousNamesProvider = YmmShortcutCommandExecutor.MainWindowCommandNamesProvider;
-        var previousInvoker = YmmShortcutCommandExecutor.MainWindowCommandInvoker;
+        var previousProvider = YmmCommandCatalog.AvailableCommandsProvider;
 
         try
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = () => new[]
+            YmmCommandCatalog.AvailableCommandsProvider = () => new[]
             {
-                new ShortcutCommandInfo("ClipboardCopyCommand", "Clipboard copy command", "Clipboard copy command"),
-                new ShortcutCommandInfo("EditorPasteCommand", "Editor paste command", "Editor paste command"),
-            };
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = () => new[] { "TimelineCopy", "ClipboardPaste" };
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = (IReadOnlyList<string> _, out string resolvedCommandName) =>
-            {
-                resolvedCommandName = string.Empty;
-                return false;
+                new YmmCommandInfo
+                {
+                    CommandTypeName = "ClipboardCopyCommand",
+                    DisplayName = "Clipboard copy command",
+                    TextWithShortcut = "Clipboard copy command",
+                    RoutedCommandName = "ClipboardCopyCommand",
+                    RoutedCommandText = "Clipboard copy command",
+                },
+                new YmmCommandInfo
+                {
+                    CommandTypeName = "EditorPasteCommand",
+                    DisplayName = "Editor paste command",
+                    TextWithShortcut = "Editor paste command",
+                    RoutedCommandName = "EditorPasteCommand",
+                    RoutedCommandText = "Editor paste command",
+                },
             };
 
-            var executor = new YmmShortcutCommandExecutor();
-            var result = executor.ExecuteCommand(new ShortcutExecutionRequest(
-                "scenario-copy-fail",
-                "shortcut.command",
-                ShortcutExecutionMode.Command,
-                Array.Empty<ShortcutKeyStroke>(),
-                RequireForeground: false,
-                RequestedCommandName: "コピー",
-                RawGestureText: string.Empty));
+            var executor = new YmmCommandExecutor(new YmmCommandCatalog());
+            var result = executor.Execute("コピー");
 
-            Assert.Equal(ActionExecutionStatus.Failed, result.ToActionExecutionResult().Status);
+            Assert.Equal(ActionExecutionStatus.Failed, result.Status);
             Assert.Contains("No YMM command matched: コピー", result.ExecutionMessage);
             Assert.Contains("Near candidates:", result.ExecutionMessage);
             Assert.Contains("ClipboardCopyCommand", result.ExecutionMessage);
-            Assert.Contains("TimelineCopy", result.ExecutionMessage);
         }
         finally
         {
-            YmmShortcutCommandExecutor.AvailableCommandsProvider = previousProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandNamesProvider = previousNamesProvider;
-            YmmShortcutCommandExecutor.MainWindowCommandInvoker = previousInvoker;
+            YmmCommandCatalog.AvailableCommandsProvider = previousProvider;
         }
+    }
+
+    [Fact]
+    public void Shortcut_send_does_not_use_command_execution_path()
+    {
+        var executor = new YmmShortcutExecutor(
+            new FakeWindowActivator(true, "YMM4 activated"),
+            new FakeShortcutSender(),
+            new ThrowingShortcutCommandExecutor());
+
+        var result = executor.ExecuteTap(new ShortcutExecutionRequest(
+            "scenario-send-only",
+            "shortcut.send",
+            ShortcutExecutionMode.Tap,
+            new[] { new ShortcutKeyStroke(0x41, ModifierKeys.None) },
+            RequireForeground: false,
+            RequestedCommandName: string.Empty,
+            RawGestureText: "A"));
+
+        Assert.Equal(ActionExecutionStatus.Succeeded, result.ToActionExecutionResult().Status);
+        Assert.Equal("SendInput", result.Route);
+        Assert.Equal("Shortcut key sent: A", result.ExecutionMessage);
     }
 
     private sealed class DummyParameterItem
@@ -834,6 +822,18 @@ public class ExecutorTests
             resolvedCommandName = string.Empty;
             return false;
         }
+    }
+
+    private sealed class ThrowingShortcutCommandExecutor : IShortcutCommandExecutor
+    {
+        public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
+            => throw new InvalidOperationException("command execution should not be used");
+
+        public bool TryExecuteShortcutTap(ShortcutKeyStroke gesture, out string message, out string resolvedCommandName)
+            => throw new InvalidOperationException("shortcut command tap should not be used");
+
+        public bool TryExecuteShortcutSequence(IEnumerable<ShortcutKeyStroke> gestures, out string message, out string resolvedCommandName)
+            => throw new InvalidOperationException("shortcut command sequence should not be used");
     }
 }
 

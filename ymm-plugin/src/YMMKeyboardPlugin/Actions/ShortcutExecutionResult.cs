@@ -23,6 +23,7 @@ public sealed record ShortcutExecutionResult
     public string ExecutionResult { get; init; } = string.Empty;
     public string ExecutionMessage { get; init; } = string.Empty;
     public string CommandCandidates { get; init; } = string.Empty;
+    public string NearCandidates { get; init; } = string.Empty;
     public bool? CanExecute { get; init; }
     public string ExecuteResult { get; init; } = string.Empty;
     public string ErrorMessage { get; init; } = string.Empty;
@@ -30,6 +31,8 @@ public sealed record ShortcutExecutionResult
     public string ExceptionMessage { get; init; } = string.Empty;
     public string StackTrace { get; init; } = string.Empty;
     public string ResolvedCommandName { get; init; } = string.Empty;
+    public string ResolvedDisplayName { get; init; } = string.Empty;
+    public string ResolvedTextWithShortcut { get; init; } = string.Empty;
     public string Route { get; init; } = string.Empty;
     public IReadOnlyList<ShortcutInputStep> Steps { get; init; } = Array.Empty<ShortcutInputStep>();
 
@@ -59,7 +62,10 @@ public sealed record ShortcutExecutionResult
         result.ExecutionMessage = ExecutionMessage;
         result.RequestedCommandName = RequestedCommandName;
         result.ResolvedCommandName = ResolvedCommandName;
+        result.ResolvedDisplayName = ResolvedDisplayName;
+        result.ResolvedTextWithShortcut = ResolvedTextWithShortcut;
         result.CommandCandidates = CommandCandidates;
+        result.NearCandidates = NearCandidates;
         result.CanExecute = CanExecute;
         result.ExecuteResult = ExecuteResult;
         result.TargetWindowTitle = TargetWindowTitle;
@@ -77,7 +83,8 @@ public sealed record ShortcutExecutionResult
         sb.Append($"ScenarioId={ScenarioId}; ActionId={ActionId}; Mode={ShortcutMode}; CommandName={RequestedCommandName}; RequestedCommandName={RequestedCommandName}; Key={Key}; Modifiers={Modifiers}; SequenceCount={SequenceCount}; ");
         sb.Append($"TargetWindowTitle={TargetWindowTitle}; TargetProcessName={TargetProcessName}; BeforeForegroundWindowTitle={BeforeForegroundWindowTitle}; AfterForegroundWindowTitle={AfterForegroundWindowTitle}; ");
         sb.Append($"ActivateYmmResult={ActivateYmmResult}; SendInputRequestedCount={SendInputRequestedCount}; SendInputActualCount={SendInputActualCount}; ");
-        sb.Append($"CommandCandidates={CommandCandidates}; CanExecute={CanExecute}; ExecuteResult={ExecuteResult}; ErrorMessage={ErrorMessage}; ");
+        sb.Append($"ResolvedCommandName={ResolvedCommandName}; ResolvedDisplayName={ResolvedDisplayName}; ResolvedTextWithShortcut={ResolvedTextWithShortcut}; ");
+        sb.Append($"CommandCandidates={CommandCandidates}; NearCandidates={NearCandidates}; CanExecute={CanExecute}; ExecuteResult={ExecuteResult}; ErrorMessage={ErrorMessage}; ");
         sb.Append($"ExecutionResult={ExecutionResult}; ExecutionMessage={ExecutionMessage}");
         if (!string.IsNullOrWhiteSpace(ExceptionType))
             sb.Append($"; Exception={ExceptionType}: {ExceptionMessage}");

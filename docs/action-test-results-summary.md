@@ -20,7 +20,7 @@
 - Markdown: `ActionTest_20260625_140414.md`
 - `shortcut.command.play-toggle` succeeded on YMM4 v4.53.0.6 Lite.
 - `shortcut.command.copy` and `shortcut.command.paste` entered the command execution path correctly, but did not match the requested command names in that run.
-- After that run, the executor was updated to search both display names and internal names, then fall back to `MainWindow.CommandBindings` with alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`.
+- After that run, the executor was updated to search both display names and internal names from the YMM command catalog, and to keep alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`.
 - Real-device confirmation is still needed for `shortcut.command.copy` and `shortcut.command.paste` after this alias and fallback update.
 
 ## Summary
@@ -37,7 +37,7 @@
 - `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed.
 - `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
 - The wizard stores both `ExecutionResult` and `UserResult`.
-- `shortcut.send` first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
+- `shortcut.send` is now a dedicated Windows input sender path.
 - `shortcut.command` runs the confirmed YMM4 command binding directly and is the clearer path when the requested action is already a known command.
 - `shortcut.command.play-toggle` is now confirmed on YMM4 v4.53.0.6 Lite.
 - `other.key-a` and `other.space` use the same shortcut execution pipeline as `shortcut.send`.
@@ -50,6 +50,7 @@
 - `Volume` is item-type dependent.
 - Shortcut actions still depend on YMM4 focus and editor state when they fall back to input sending.
 - `shortcut.command` uses the direct command execution path and is often more stable than input sending when a matching command exists.
+- If `shortcut.command.copy` or `shortcut.command.paste` still fail after alias expansion, the next step should be a wider redesign of YMM command discovery rather than more local alias additions.
 - Some `Partial` actions remain fallback-based by design.
 
 ## Log interpretation
@@ -72,7 +73,7 @@
 - Diagnostics actions are excluded from the full wizard.
 - `Animation`-typed members are updated only through the safe reflection path.
 - `Volume` may not exist on every item type.
-- Shortcut actions try to keep YMM4 foreground when possible, but they still depend on the app context when they fall back to input sending.
+- Shortcut actions try to keep YMM4 foreground when possible, but `shortcut.send` still depends on the app context because it uses input sending.
 
 ## Notes for maintainers
 

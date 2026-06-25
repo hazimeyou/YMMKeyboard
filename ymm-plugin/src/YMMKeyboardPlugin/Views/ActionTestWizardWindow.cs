@@ -973,7 +973,10 @@ public sealed partial class ActionTestWizardWindow : Window
             currentEntry.ExecutorName = result.ExecutorName;
             currentEntry.RequestedCommandName = result.RequestedCommandName;
             currentEntry.ResolvedCommandName = result.ResolvedCommandName;
+            currentEntry.ResolvedDisplayName = result.ResolvedDisplayName;
+            currentEntry.ResolvedTextWithShortcut = result.ResolvedTextWithShortcut;
             currentEntry.CommandCandidates = result.CommandCandidates;
+            currentEntry.NearCandidates = result.NearCandidates;
             currentEntry.CanExecute = result.CanExecute;
             currentEntry.ExecuteResult = result.ExecuteResult;
             currentEntry.TargetWindowTitle = result.TargetWindowTitle;

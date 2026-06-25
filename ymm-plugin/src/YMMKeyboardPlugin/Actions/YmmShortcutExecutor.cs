@@ -27,15 +27,12 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
     public ShortcutExecutionResult ExecuteTap(ShortcutExecutionRequest request)
     {
         var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "Tap");
+        var result = CreateBaseResult(request, stroke, "KeySend");
 
         try
         {
             result = EnsureForeground(result, request.RequireForeground);
             if (request.RequireForeground && string.Equals(result.ExecutionResult, nameof(ActionExecutionStatus.Skipped), StringComparison.OrdinalIgnoreCase))
-                return result;
-
-            if (TryExecuteCommand(stroke, ref result))
                 return result;
 
             var plan = ShortcutExecutionPlanner.BuildTapPlan(stroke);
@@ -78,7 +75,10 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
                 Route = "Command",
                 RequestedCommandName = commandResult.RequestedCommandName,
                 ResolvedCommandName = commandResult.ResolvedCommandName,
+                ResolvedDisplayName = commandResult.ResolvedDisplayName,
+                ResolvedTextWithShortcut = commandResult.ResolvedTextWithShortcut,
                 CommandCandidates = commandResult.CommandCandidates,
+                NearCandidates = commandResult.NearCandidates,
                 CanExecute = commandResult.CanExecute,
                 ExecuteResult = commandResult.ExecuteResult,
                 ErrorMessage = commandResult.ErrorMessage,
@@ -104,7 +104,7 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
 
     public ShortcutExecutionResult ExecuteSequence(ShortcutExecutionRequest request)
     {
-        var result = CreateBaseResult(request, request.Gestures.FirstOrDefault(), "Sequence");
+        var result = CreateBaseResult(request, request.Gestures.FirstOrDefault(), "KeySend");
         try
         {
             result = EnsureForeground(result, request.RequireForeground);
@@ -113,27 +113,18 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
 
             var gestures = request.Gestures.Where(gesture => gesture.VirtualKey != 0).ToList();
             var steps = ShortcutExecutionPlanner.BuildSequencePlan(gestures);
-            var commandNames = new List<string>();
             var requestedCount = 0;
             var actualCount = 0;
 
             for (var index = 0; index < gestures.Count; index++)
             {
                 var stroke = gestures[index];
-                if (TryExecuteCommand(stroke, ref result, commandNames))
-                {
-                    requestedCount += 0;
-                    actualCount += 0;
-                }
-                else
-                {
-                    var tapPlan = ShortcutExecutionPlanner.BuildTapPlan(stroke);
-                    requestedCount += tapPlan.Count;
-                    if (!SendTap(stroke))
-                        return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
+                var tapPlan = ShortcutExecutionPlanner.BuildTapPlan(stroke);
+                requestedCount += tapPlan.Count;
+                if (!SendTap(stroke))
+                    return Fail(result, ShortcutSender.LastFailureDetail ?? "Shortcut sequence failed.");
 
-                    actualCount += tapPlan.Count;
-                }
+                actualCount += tapPlan.Count;
 
                 if (index < gestures.Count - 1)
                     Thread.Sleep(SequenceDelayMilliseconds);
@@ -141,15 +132,12 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
 
             result = result with
             {
-                Route = commandNames.Count > 0 ? "Command+SendInput" : "SendInput",
+                Route = "KeySend",
                 Steps = steps,
-                ResolvedCommandName = string.Join(", ", commandNames),
                 SendInputRequestedCount = requestedCount,
                 SendInputActualCount = actualCount,
                 ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-                ExecutionMessage = commandNames.Count > 0
-                    ? $"Shortcut sequence executed via commands: {string.Join(", ", commandNames)}"
-                    : "Shortcut sequence sent.",
+                ExecutionMessage = "Shortcut sequence sent.",
             };
             Log(result);
             return result;
@@ -163,7 +151,7 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
     public ShortcutExecutionResult ExecuteKeyDown(ShortcutExecutionRequest request)
     {
         var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "KeyDown");
+        var result = CreateBaseResult(request, stroke, "KeySend");
         try
         {
             result = EnsureForeground(result, request.RequireForeground);
@@ -195,7 +183,7 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
     public ShortcutExecutionResult ExecuteKeyUp(ShortcutExecutionRequest request)
     {
         var stroke = request.Gestures.FirstOrDefault();
-        var result = CreateBaseResult(request, stroke, "KeyUp");
+        var result = CreateBaseResult(request, stroke, "KeySend");
         try
         {
             result = EnsureForeground(result, request.RequireForeground);
@@ -222,30 +210,6 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
         {
             return Fail(result, ex);
         }
-    }
-
-    private bool TryExecuteCommand(ShortcutKeyStroke stroke, ref ShortcutExecutionResult result)
-        => TryExecuteCommand(stroke, ref result, null);
-
-    private bool TryExecuteCommand(ShortcutKeyStroke stroke, ref ShortcutExecutionResult result, List<string>? commandNames)
-    {
-        if (!CommandExecutor.TryExecuteShortcutTap(stroke, out var commandMessage, out var resolvedCommandName))
-            return false;
-
-        if (commandNames is not null && !string.IsNullOrWhiteSpace(resolvedCommandName))
-            commandNames.Add(resolvedCommandName);
-
-        result = result with
-        {
-            Route = "Command",
-            ResolvedCommandName = string.IsNullOrWhiteSpace(resolvedCommandName) ? result.ResolvedCommandName : resolvedCommandName,
-            SendInputRequestedCount = 0,
-            SendInputActualCount = 0,
-            ExecutionResult = nameof(ActionExecutionStatus.Succeeded),
-            ExecutionMessage = commandMessage,
-        };
-        Log(result);
-        return true;
     }
 
     private ShortcutExecutionResult EnsureForeground(ShortcutExecutionResult result, bool requireForeground)

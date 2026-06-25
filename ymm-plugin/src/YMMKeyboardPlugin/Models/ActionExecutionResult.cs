@@ -19,7 +19,10 @@ public sealed class ActionExecutionResult
     public string ExecutorName { get; set; } = string.Empty;
     public string RequestedCommandName { get; set; } = string.Empty;
     public string ResolvedCommandName { get; set; } = string.Empty;
+    public string ResolvedDisplayName { get; set; } = string.Empty;
+    public string ResolvedTextWithShortcut { get; set; } = string.Empty;
     public string CommandCandidates { get; set; } = string.Empty;
+    public string NearCandidates { get; set; } = string.Empty;
     public bool? CanExecute { get; set; }
     public string ExecuteResult { get; set; } = string.Empty;
     public string TargetWindowTitle { get; set; } = string.Empty;
