@@ -103,43 +103,76 @@ public sealed class ActionTestWizardTests : IDisposable
     }
 
     [Fact]
-    public void Successful_scenarios_from_latest_run_are_excluded_from_next_run()
+    public void Successful_scenarios_from_history_are_excluded_from_unsuccessful_only_mode()
     {
-        var run = ActionTestResultStore.CreateRun("1.0.0", "4.5.6");
-        run.Results.Add(new ActionTestResultEntry
+        var firstRun = new ActionTestRun
+        {
+            PluginVersion = "1.0.0",
+            YmmVersion = "4.5.6",
+            StartedAt = DateTimeOffset.Parse("2026-06-25T12:00:00+09:00"),
+        };
+        firstRun.Results.Add(new ActionTestResultEntry
         {
             ScenarioId = "timeline.play",
             ActionId = "timeline.play",
-            DisplayName = "再生",
+            DisplayName = "蜀咲函",
             Category = "Timeline",
             ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "Confirmed",
+            Result = ActionTestResultOutcome.Failure.ToString(),
+            UserResult = ActionTestResultOutcome.Success.ToString(),
+            StartedAt = DateTimeOffset.Now,
+            FinishedAt = DateTimeOffset.Now.AddSeconds(1),
+        });
+        ActionTestResultStore.Save(firstRun);
+
+        var secondRun = new ActionTestRun
+        {
+            PluginVersion = "1.0.0",
+            YmmVersion = "4.5.6",
+            StartedAt = DateTimeOffset.Parse("2026-06-25T12:00:01+09:00"),
+        };
+        secondRun.Results.Add(new ActionTestResultEntry
+        {
+            ScenarioId = "item.parameter.adjust.scale.plus10",
+            ActionId = "item.parameter.adjust",
+            DisplayName = "Scale",
+            Category = "ItemParameter",
+            ImplementationKind = ActionImplementationKind.Partial.ToString(),
+            CommandStatus = "N/A",
             Result = ActionTestResultOutcome.Success.ToString(),
             UserResult = ActionTestResultOutcome.Success.ToString(),
             StartedAt = DateTimeOffset.Now,
             FinishedAt = DateTimeOffset.Now.AddSeconds(1),
         });
-        run.Results.Add(new ActionTestResultEntry
+        secondRun.Results.Add(new ActionTestResultEntry
         {
-            ScenarioId = "item.copy",
-            ActionId = "item.copy",
-            DisplayName = "コピー",
-            Category = "Item",
-            ImplementationKind = ActionImplementationKind.Command.ToString(),
-            CommandStatus = "Confirmed",
+            ScenarioId = "item.parameter.adjust.y.plus10",
+            ActionId = "item.parameter.adjust",
+            DisplayName = "Y",
+            Category = "ItemParameter",
+            ImplementationKind = ActionImplementationKind.Partial.ToString(),
+            CommandStatus = "N/A",
             Result = ActionTestResultOutcome.Failure.ToString(),
             UserResult = ActionTestResultOutcome.Failure.ToString(),
             StartedAt = DateTimeOffset.Now,
             FinishedAt = DateTimeOffset.Now.AddSeconds(1),
         });
 
-        ActionTestResultStore.Save(run);
-        var latest = ActionTestResultStore.LoadLatest();
-        var excluded = ActionTestScenarioFactory.GetSuccessfulScenarioIds(latest);
-        var scenarios = ActionTestScenarioFactory.CreateScenarios(excluded);
+        ActionTestResultStore.Save(secondRun);
+        var history = ActionTestResultStore.LoadAll();
+        var excluded = ActionTestScenarioFactory.GetSuccessfulScenarioIds(history);
+        var unsuccessfulOnly = ActionTestScenarioFactory.CreateScenarios(ActionTestScenarioDisplayMode.UnsuccessfulOnly, excluded);
+        var allScenarios = ActionTestScenarioFactory.CreateScenarios(ActionTestScenarioDisplayMode.All, excluded);
+        var successfulOnly = ActionTestScenarioFactory.CreateScenarios(ActionTestScenarioDisplayMode.SuccessfulOnly, excluded);
 
-        Assert.DoesNotContain(scenarios, scenario => scenario.ScenarioId == "timeline.play");
-        Assert.Contains(scenarios, scenario => scenario.ScenarioId == "item.copy");
+        Assert.DoesNotContain(unsuccessfulOnly, scenario => scenario.ScenarioId == "timeline.play");
+        Assert.Contains(unsuccessfulOnly, scenario => scenario.ScenarioId == "item.parameter.adjust.y.plus10");
+        Assert.DoesNotContain(unsuccessfulOnly, scenario => scenario.ScenarioId == "item.parameter.adjust.scale.plus10");
+        Assert.Contains(allScenarios, scenario => scenario.ScenarioId == "timeline.play");
+        Assert.Contains(successfulOnly, scenario => scenario.ScenarioId == "timeline.play");
+        Assert.Contains(successfulOnly, scenario => scenario.ScenarioId == "item.parameter.adjust.scale.plus10");
+        Assert.DoesNotContain(successfulOnly, scenario => scenario.ScenarioId == "item.parameter.adjust.y.plus10");
     }
 
     [Fact]
@@ -207,6 +240,7 @@ public sealed class ActionTestWizardTests : IDisposable
     public void Result_store_saves_scenario_id_action_id_and_user_result()
     {
         var run = ActionTestResultStore.CreateRun("1.2.3", "4.5.6");
+        run.ExcludedSucceededScenarioIds.Add("timeline.play");
         run.Results.Add(new ActionTestResultEntry
         {
             ScenarioId = "item.parameter.adjust.x.plus10",
@@ -251,6 +285,8 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Equal("Succeeded", entry.ExecutionResult);
         Assert.Equal("ItemParameterActionExecutor", entry.ExecutorName);
         Assert.Equal("X", entry.ResolvedPropertyName);
+        Assert.Contains("timeline.play", saved.ExcludedSucceededScenarioIds);
+        Assert.Contains("## 成功済みのため今回除外した項目", File.ReadAllText(mdPath));
     }
 
     [Theory]
@@ -302,7 +338,7 @@ public sealed class ActionTestWizardTests : IDisposable
         {
             ScenarioId = "scenario.failure",
             ActionId = "timeline.play",
-            DisplayName = "蜀咲函",
+            DisplayName = "陷蜥ｲ蜃ｽ",
             Category = "Timeline",
             ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "Confirmed",
@@ -352,3 +388,4 @@ public sealed class ActionTestWizardTests : IDisposable
         Assert.Contains("Timeline command unavailable", markdown);
     }
 }
+

@@ -47,27 +47,22 @@ public static class ActionTestResultStore
 
     public static ActionTestRun? LoadLatest()
     {
+        return LoadAll().FirstOrDefault();
+    }
+
+    public static IReadOnlyList<ActionTestRun> LoadAll()
+    {
         var directory = GetResultsDirectoryPath();
         if (!Directory.Exists(directory))
-            return null;
+            return Array.Empty<ActionTestRun>();
 
-        var latest = Directory.GetFiles(directory, "ActionTest_*.json")
+        return Directory.GetFiles(directory, "ActionTest_*.json")
             .Select(path => new FileInfo(path))
             .OrderByDescending(file => file.LastWriteTimeUtc)
-            .FirstOrDefault();
-
-        if (latest is null)
-            return null;
-
-        try
-        {
-            var json = File.ReadAllText(latest.FullName);
-            return JsonSerializer.Deserialize<ActionTestRun>(json, jsonOptions);
-        }
-        catch
-        {
-            return null;
-        }
+            .Select(file => TryLoad(file.FullName))
+            .Where(run => run is not null)
+            .Cast<ActionTestRun>()
+            .ToList();
     }
 
     private static string BuildMarkdown(ActionTestRun run)
@@ -120,6 +115,17 @@ public static class ActionTestResultStore
                 sb.AppendLine($"| {Escape(result.ScenarioId)} | {Escape(result.ActionId)} | {Escape(result.Result)} | {Escape(result.ExecutionResult)} | {Escape(result.UserMemo)} | {Escape(result.ExecutionMessage)} |");
         }
 
+        if (run.ExcludedSucceededScenarioIds.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## 成功済みのため今回除外した項目");
+            sb.AppendLine();
+            sb.AppendLine("| ScenarioId |");
+            sb.AppendLine("|---|---|");
+            foreach (var scenarioId in run.ExcludedSucceededScenarioIds.Distinct(StringComparer.OrdinalIgnoreCase))
+                sb.AppendLine($"| {Escape(scenarioId)} |");
+        }
+
         return sb.ToString();
     }
 
@@ -127,6 +133,19 @@ public static class ActionTestResultStore
     {
         return value.Replace("|", "\\|", StringComparison.Ordinal)
             .Replace(Environment.NewLine, "<br/>", StringComparison.Ordinal);
+    }
+
+    private static ActionTestRun? TryLoad(string path)
+    {
+        try
+        {
+            var json = File.ReadAllText(path);
+            return JsonSerializer.Deserialize<ActionTestRun>(json, jsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static string GetPluginVersion()

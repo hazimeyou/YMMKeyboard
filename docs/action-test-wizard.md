@@ -1,14 +1,38 @@
 # Action Test Wizard
 
 `other.run-full-action-test` opens the full action test wizard.
-The wizard walks through the current `ActionCatalog` in a manual-verification-friendly order.
+The wizard walks the current `ActionCatalog` in a manual-verification-friendly order.
 
 ## Start
 
 1. Open YMM4.
 2. Trigger `other.run-full-action-test` from a key assignment or the tool menu.
-3. The wizard opens and loads the latest saved results if they exist.
-4. Scenarios that were marked `Success` in the latest saved run are excluded from the next test list.
+3. The wizard opens and loads all saved `ActionTest_*.json` files from `%LOCALAPPDATA%\YMMKeyboard\TestResults`.
+4. By default, scenarios that already succeeded in past logs are hidden from the initial list.
+
+## Display modes
+
+The top of the wizard shows the current mode and three counters:
+
+- `今回の対象`: scenarios currently shown in the list
+- `成功済み除外`: scenarios hidden because they already succeeded in past logs
+- `全シナリオ`: all scenarios discovered from `ActionCatalog`
+
+Use these display modes:
+
+- `未成功のみ`: show only scenarios that have not succeeded in past logs
+- `全件`: show every scenario
+- `成功済みのみ`: show only scenarios that already succeeded in past logs
+
+The filter works by `ScenarioId`, not by `ActionId`.
+That means `item.parameter.adjust.scale.plus10` can be excluded while `item.parameter.adjust.y.plus10` stays visible.
+
+## Reset
+
+The `成功済み除外をリセット` button disables the historical success exclusion for the current wizard session.
+This lets you run the full list without deleting log files.
+
+The historical logs are still kept on disk.
 
 ## What the wizard shows
 
@@ -37,11 +61,14 @@ Each session saves:
 - `ActionTest_yyyyMMdd_HHmmss.json`
 - `ActionTest_yyyyMMdd_HHmmss.md`
 
+The JSON also records `ExcludedSucceededScenarioIds` so the next run can see which `ScenarioId` values were hidden.
+
 ## JSON / Markdown
 
 - JSON is the structured source of truth.
 - Markdown is the human-readable report.
 - Both include `ScenarioId`, `ActionId`, `UserMemo`, `ExecutionResult`, `ExecutionMessage`, `ExecutorName`, `RequestedCommandName`, `ResolvedCommandName`, `CommandCandidates`, `CanExecute`, `ExecuteResult`, `TargetWindowTitle`, `ErrorMessage`, `ResolvedPropertyName`, `BeforeValue`, `AfterValue`, `ExceptionMessage`, and `LogFilePath`.
+- The Markdown report also lists scenarios that were excluded because they had already succeeded in past logs.
 
 ## Result meanings
 
@@ -55,11 +82,6 @@ Each session saves:
 - `ExecutionResult` is the executor output status.
 - `UserResult` is the manual verdict selected in the wizard.
 - A row can show `ExecutionResult = Succeeded` and `UserResult = Failure` when the code ran, but the visible effect was not confirmed.
-
-The Markdown report includes:
-
-- `## 失敗項目`
-- `## 実行成功だが手動判定は失敗`
 
 ## Memo field
 
@@ -102,11 +124,11 @@ Diagnostics actions are excluded from the full verification flow:
 - Some `Partial` actions rely on fallback commands or YMM4 context.
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
-- Shortcut actions first resolve confirmed YMM4 shortcut bindings, then fall back to input sending when needed.
+- Shortcut actions first resolve confirmed YMM4 command bindings, then fall back to input sending when needed.
 - `shortcut.command` directly executes a known YMM4 command binding and is the preferred route when the command is already known.
 - Tap, sequence, key down, and key up share the same shortcut execution pipeline.
 - The fallback path still depends on YMM4 focus and editor state.
-- Scenarios that already succeeded in the latest saved run are hidden from the next wizard run until a newer result set is saved.
+- Scenarios that already succeeded in past logs are hidden from the next wizard run unless you reset the exclusion.
 
 ## Log locations
 

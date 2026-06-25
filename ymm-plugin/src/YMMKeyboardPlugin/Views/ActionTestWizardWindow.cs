@@ -12,15 +12,19 @@ using YMMKeyboardPlugin.Services;
 
 namespace YMMKeyboardPlugin.Views;
 
-public sealed class ActionTestWizardWindow : Window
+public sealed partial class ActionTestWizardWindow : Window
 {
+    private readonly List<ActionTestScenario> allScenarioItems = new();
     private readonly ObservableCollection<ActionTestScenario> scenarioItems = new();
     private readonly Dictionary<string, ActionTestResultEntry> resultEntriesByScenarioId = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> historicalSucceededScenarioIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly ActionTestRun run;
 
     private ListBox scenarioListBox = null!;
     private TextBlock progressTextBlock = null!;
     private TextBlock summaryTextBlock = null!;
+    private TextBlock countTextBlock = null!;
+    private TextBlock modeTextBlock = null!;
     private ProgressBar progressBar = null!;
     private TextBlock saveStatusTextBlock = null!;
 
@@ -53,10 +57,16 @@ public sealed class ActionTestWizardWindow : Window
     private Button nextButton = null!;
     private Button saveButton = null!;
     private Button interruptButton = null!;
+    private Button unsuccessfulOnlyButton = null!;
+    private Button allButton = null!;
+    private Button successfulOnlyButton = null!;
+    private Button resetSuccessExclusionButton = null!;
 
     private bool isUpdatingUi;
     private bool isExecuting;
     private bool isDirty;
+    private bool successExclusionEnabled = true;
+    private ActionTestScenarioDisplayMode displayMode = ActionTestScenarioDisplayMode.UnsuccessfulOnly;
     private int currentIndex;
     private ActionTestScenario? currentScenario;
     private ActionTestResultEntry? currentEntry;
@@ -72,19 +82,19 @@ public sealed class ActionTestWizardWindow : Window
 
         run = ActionTestResultStore.CreateRun();
         var latestResults = ActionTestResultStore.LoadLatest();
-        var excludedScenarioIds = ActionTestScenarioFactory.GetSuccessfulScenarioIds(latestResults);
+        var historicalRuns = ActionTestResultStore.LoadAll();
         LoadLatestResults(latestResults);
 
-        foreach (var scenario in ActionTestScenarioFactory.CreateScenarios(excludedScenarioIds))
-            scenarioItems.Add(scenario);
+        historicalSucceededScenarioIds.UnionWith(ActionTestScenarioFactory.GetSuccessfulScenarioIds(historicalRuns));
+        run.ExcludedSucceededScenarioIds.Clear();
+        run.ExcludedSucceededScenarioIds.AddRange(historicalSucceededScenarioIds.OrderBy(id => id, StringComparer.OrdinalIgnoreCase));
+
+        allScenarioItems.AddRange(ActionTestScenarioFactory.CreateScenarios());
 
         Content = BuildRoot();
 
         scenarioListBox.ItemsSource = scenarioItems;
-        scenarioListBox.SelectedIndex = scenarioItems.Count > 0 ? 0 : -1;
-
-        if (scenarioListBox.SelectedIndex >= 0)
-            UpdateSelection();
+        ApplyScenarioFilter(selectCurrentScenario: false);
     }
 
     private UIElement BuildRoot()
@@ -192,6 +202,37 @@ public sealed class ActionTestWizardWindow : Window
             TextWrapping = TextWrapping.Wrap,
         };
         status.Children.Add(saveStatusTextBlock);
+
+        countTextBlock = new TextBlock
+        {
+            Margin = new Thickness(0, 10, 0, 0),
+            TextWrapping = TextWrapping.Wrap,
+            FontWeight = FontWeights.SemiBold,
+        };
+        status.Children.Add(countTextBlock);
+
+        modeTextBlock = new TextBlock
+        {
+            Margin = new Thickness(0, 4, 0, 0),
+            Foreground = MutedTextBrush,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        status.Children.Add(modeTextBlock);
+
+        var modeButtons = new UniformGrid
+        {
+            Margin = new Thickness(0, 8, 0, 0),
+            Columns = 4,
+        };
+        unsuccessfulOnlyButton = CreateButton("未成功のみ", (_, _) => SetDisplayMode(ActionTestScenarioDisplayMode.UnsuccessfulOnly));
+        allButton = CreateButton("全件", (_, _) => SetDisplayMode(ActionTestScenarioDisplayMode.All));
+        successfulOnlyButton = CreateButton("成功済みのみ", (_, _) => SetDisplayMode(ActionTestScenarioDisplayMode.SuccessfulOnly));
+        resetSuccessExclusionButton = CreateButton("成功済み除外をリセット", ResetSuccessExclusionButton_OnClick);
+        modeButtons.Children.Add(unsuccessfulOnlyButton);
+        modeButtons.Children.Add(allButton);
+        modeButtons.Children.Add(successfulOnlyButton);
+        modeButtons.Children.Add(resetSuccessExclusionButton);
+        status.Children.Add(modeButtons);
 
         right.Child = status;
         Grid.SetColumn(left, 0);
@@ -685,6 +726,93 @@ public sealed class ActionTestWizardWindow : Window
 
         UpdateSummary();
         UpdateButtons();
+    }
+
+    private void ApplyScenarioFilter(bool selectCurrentScenario = true)
+    {
+        if (scenarioItems.Count == 0 && allScenarioItems.Count == 0)
+            return;
+
+        if (selectCurrentScenario && !PromptBeforeLeavingCurrentScenario())
+            return;
+
+        var previousScenarioId = selectCurrentScenario ? currentScenario?.ScenarioId : null;
+
+        var filteredScenarios = displayMode switch
+        {
+            ActionTestScenarioDisplayMode.All => allScenarioItems,
+            ActionTestScenarioDisplayMode.SuccessfulOnly => allScenarioItems.Where(scenario => historicalSucceededScenarioIds.Contains(scenario.ScenarioId)).ToList(),
+            _ => successExclusionEnabled
+                ? allScenarioItems.Where(scenario => !historicalSucceededScenarioIds.Contains(scenario.ScenarioId)).ToList()
+                : allScenarioItems.ToList(),
+        };
+
+        scenarioItems.Clear();
+        foreach (var scenario in filteredScenarios)
+            scenarioItems.Add(scenario);
+
+        UpdateFilterStateTexts();
+        UpdateCurrentRunExclusions();
+
+        if (scenarioItems.Count == 0)
+        {
+            currentIndex = -1;
+            currentScenario = null;
+            currentEntry = null;
+            isUpdatingUi = true;
+            try
+            {
+                scenarioListBox.SelectedIndex = -1;
+            }
+            finally
+            {
+                isUpdatingUi = false;
+            }
+
+            UpdateSummary();
+            UpdateButtons();
+            return;
+        }
+
+        var targetScenario = !string.IsNullOrWhiteSpace(previousScenarioId)
+            ? scenarioItems.FirstOrDefault(scenario => string.Equals(scenario.ScenarioId, previousScenarioId, StringComparison.OrdinalIgnoreCase))
+            : scenarioItems[0];
+
+        if (targetScenario is null)
+            targetScenario = scenarioItems[0];
+
+        currentScenario = null;
+        currentEntry = null;
+        isUpdatingUi = true;
+        try
+        {
+            scenarioListBox.SelectedItem = targetScenario;
+            scenarioListBox.ScrollIntoView(targetScenario);
+        }
+        finally
+        {
+            isUpdatingUi = false;
+        }
+
+        UpdateSelection();
+    }
+
+    private void SetDisplayMode(ActionTestScenarioDisplayMode mode)
+    {
+        if (displayMode == mode)
+            return;
+
+        displayMode = mode;
+        ApplyScenarioFilter();
+    }
+
+    private void ResetSuccessExclusionButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (!successExclusionEnabled)
+            return;
+
+        successExclusionEnabled = false;
+        ApplyScenarioFilter();
     }
 
     private void UpdateSummary()

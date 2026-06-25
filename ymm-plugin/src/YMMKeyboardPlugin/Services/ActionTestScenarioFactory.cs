@@ -18,6 +18,23 @@ public static class ActionTestScenarioFactory
     public static IReadOnlyList<ActionTestScenario> CreateScenarios()
         => CreateScenarios(Array.Empty<string>());
 
+    public static IReadOnlyList<ActionTestScenario> CreateScenarios(
+        ActionTestScenarioDisplayMode displayMode,
+        IEnumerable<string>? successfulScenarioIds = null)
+    {
+        var allScenarios = CreateScenarios(Array.Empty<string>());
+        var successful = successfulScenarioIds is null
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : successfulScenarioIds.Where(id => !string.IsNullOrWhiteSpace(id)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return displayMode switch
+        {
+            ActionTestScenarioDisplayMode.All => allScenarios,
+            ActionTestScenarioDisplayMode.SuccessfulOnly => allScenarios.Where(scenario => successful.Contains(scenario.ScenarioId)).ToList(),
+            _ => allScenarios.Where(scenario => !successful.Contains(scenario.ScenarioId)).ToList(),
+        };
+    }
+
     public static IReadOnlyList<ActionTestScenario> CreateScenarios(IEnumerable<string> excludedScenarioIds)
     {
         var scenarios = new List<ActionTestScenario>();
@@ -79,17 +96,31 @@ public static class ActionTestScenarioFactory
             if (string.IsNullOrWhiteSpace(entry.ScenarioId))
                 continue;
 
-            var verdict = !string.IsNullOrWhiteSpace(entry.UserResult)
-                ? entry.UserResult
-                : entry.Result;
-
-            if (!string.Equals(verdict, ActionTestResultOutcome.Success.ToString(), StringComparison.OrdinalIgnoreCase))
+            if (!IsSuccessful(entry))
                 continue;
 
             result.Add(entry.ScenarioId);
         }
 
         return result;
+    }
+
+    public static HashSet<string> GetSuccessfulScenarioIds(IEnumerable<ActionTestRun> runs)
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var run in runs)
+        {
+            foreach (var scenarioId in GetSuccessfulScenarioIds(run))
+                result.Add(scenarioId);
+        }
+
+        return result;
+    }
+
+    private static bool IsSuccessful(ActionTestResultEntry entry)
+    {
+        return string.Equals(entry.Result, ActionTestResultOutcome.Success.ToString(), StringComparison.OrdinalIgnoreCase)
+               || string.Equals(entry.UserResult, ActionTestResultOutcome.Success.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void AddShortcutScenarios(ICollection<ActionTestScenario> scenarios)
