@@ -126,6 +126,7 @@ Diagnostics actions are excluded from the full verification flow:
 - `Volume` may not exist on every item.
 - Shortcut actions first resolve confirmed YMM4 command bindings, then fall back to input sending when needed.
 - `shortcut.command` directly executes a known YMM4 command binding and is the preferred route when the command is already known.
+- `shortcut.command` searches display names, internal command names, and `MainWindow.CommandBindings`; copy and paste also use alias candidates such as `Copy`, `Paste`, `TimelineCopy`, and `EditorPaste`.
 - Tap, sequence, key down, and key up share the same shortcut execution pipeline.
 - The fallback path still depends on YMM4 focus and editor state.
 - Scenarios that already succeeded in past logs are hidden from the next wizard run unless you reset the exclusion.

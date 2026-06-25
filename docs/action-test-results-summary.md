@@ -14,6 +14,15 @@
 - JSON: `ActionTest_20260623_211809.json`
 - Markdown: `ActionTest_20260623_211809.md`
 
+## Latest shortcut.command follow-up
+
+- JSON: `ActionTest_20260625_140414.json`
+- Markdown: `ActionTest_20260625_140414.md`
+- `shortcut.command.play-toggle` succeeded on YMM4 v4.53.0.6 Lite.
+- `shortcut.command.copy` and `shortcut.command.paste` entered the command execution path correctly, but did not match the requested command names in that run.
+- After that run, the executor was updated to search both display names and internal names, then fall back to `MainWindow.CommandBindings` with alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`.
+- Real-device confirmation is still needed for `shortcut.command.copy` and `shortcut.command.paste` after this alias and fallback update.
+
 ## Summary
 
 - Success: 30
@@ -30,6 +39,7 @@
 - The wizard stores both `ExecutionResult` and `UserResult`.
 - `shortcut.send` first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
 - `shortcut.command` runs the confirmed YMM4 command binding directly and is the clearer path when the requested action is already a known command.
+- `shortcut.command.play-toggle` is now confirmed on YMM4 v4.53.0.6 Lite.
 - `other.key-a` and `other.space` use the same shortcut execution pipeline as `shortcut.send`.
 - Past success history is now loaded from all saved `ActionTest_*.json` files, not only the latest run.
 - The default wizard view hides scenarios whose `ScenarioId` already succeeded in history.

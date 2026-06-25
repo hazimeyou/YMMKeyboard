@@ -89,7 +89,7 @@ Mapping notes:
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
 | `shortcut.send` | `Shortcut` | `N/A` | Tries confirmed YMM4 command bindings first, then activates YMM4 and falls back to `SendInput` via `WindowsInputSender` |
-| `shortcut.command` | `Command` | `N/A` | Directly executes a named YMM4 command binding through the shared command executor path. `CommandName` is required. |
+| `shortcut.command` | `Command` | `N/A` | Directly executes a named YMM4 command binding through the shared command executor path. `CommandName` is required. The executor now searches both display names and internal names, then falls back to `MainWindow.CommandBindings` with alias candidates. |
 | `other.key-a` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 | `other.space` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 
@@ -98,6 +98,10 @@ Shortcut notes:
 - `KeyGesture` is not used in the executor
 - `shortcut.send` first resolves a confirmed YMM4 shortcut binding and executes the command directly when possible
 - `shortcut.command` directly executes a named YMM4 command binding and requires `CommandName`
+- `shortcut.command.play-toggle` was confirmed on YMM4 v4.53.0.6 Lite
+- `shortcut.command.copy` and `shortcut.command.paste` now expand alias candidates such as `Copy`, `Paste`, `TimelineCopy`, `TimelinePaste`, `EditorCopy`, and `EditorPaste`
+- `shortcut.command` now searches display text, internal command name, `RoutedCommand.Name`, and `MainWindow.CommandBindings`
+- If no command matches, the executor logs near candidates containing `copy`, `paste`, `clipboard`, `コピー`, or `貼り付け`
 - `other.key-a` and `other.space` use the same shortcut executor path as `shortcut.send`
 - `Command` and `Shortcut` are now separate execution modes in this area: `shortcut.command` is the direct command mode, and `shortcut.send` is the key-sending mode with command fallback
 - If no confirmed command matches, the executor activates YMM4 when possible and falls back to `SendInput`

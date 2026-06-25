@@ -9,11 +9,23 @@ namespace YMMKeyboardPlugin.Actions;
 
 public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
 {
+    private static readonly IReadOnlyDictionary<string, string[]> commandAliases = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["再生/一時停止"] = new[] { "再生/一時停止", "PlayPause" },
+        ["コピー"] = new[] { "コピー", "Copy", "CopyItem", "TimelineCopy", "EditorCopy", "ClipboardCopy" },
+        ["貼り付け"] = new[] { "貼り付け", "Paste", "PasteItem", "TimelinePaste", "EditorPaste", "ClipboardPaste" },
+    };
+
     private static readonly object cacheLock = new();
     private static IReadOnlyList<ShortcutCommandInfo>? cachedCommands;
     private static Type? cachedCommandSettingsType;
     private static Type? cachedCommandTypeEnumType;
     private static object? cachedDefaultInstance;
+
+    internal static Func<IReadOnlyList<ShortcutCommandInfo>> AvailableCommandsProvider { get; set; } = EnumerateAvailableCommands;
+    internal static Func<IReadOnlyList<string>> MainWindowCommandNamesProvider { get; set; } = YmmInteropHelpers.GetMainWindowCommandNames;
+    internal static TryInvokeMainWindowCommandDelegate MainWindowCommandInvoker { get; set; } =
+        (IReadOnlyList<string> commandNames, out string resolvedCommandName) => YmmInteropHelpers.TryInvokeMainWindowCommand(commandNames, out resolvedCommandName);
 
     public ShortcutExecutionResult ExecuteCommand(ShortcutExecutionRequest request)
     {
@@ -34,15 +46,31 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
                 return FailCommand(result, ActionExecutionStatus.Failed, "Requested command name is empty.", string.Empty, string.Empty, Array.Empty<string>(), null);
             }
 
-            var command = ResolveCommandByName(requestedCommandName);
+            var requestedCandidates = BuildRequestedCommandCandidates(requestedCommandName);
+            var command = ResolveCommandByName(requestedCandidates);
             if (command is null)
             {
-                var candidates = GetAvailableCommands()
-                    .Where(info => NameMatches(info, requestedCommandName, NormalizeShortcutText(requestedCommandName)))
-                    .Select(GetCommandCandidateText)
-                    .ToArray();
+                if (TryExecuteMainWindowCommand(requestedCandidates, out var resolvedMainWindowCommandName))
+                {
+                    return result with
+                    {
+                        RequestedCommandName = requestedCommandName,
+                        ResolvedCommandName = resolvedMainWindowCommandName,
+                        CommandCandidates = string.Join(", ", requestedCandidates),
+                        CanExecute = true,
+                        ExecuteResult = "Executed",
+                        ExecutionResult = ActionExecutionStatus.Succeeded.ToString(),
+                        ExecutionMessage = $"Shortcut command executed: {resolvedMainWindowCommandName}",
+                        ErrorMessage = string.Empty,
+                    };
+                }
 
-                return FailCommand(result, ActionExecutionStatus.Failed, $"No YMM command matched: {requestedCommandName}", requestedCommandName, string.Empty, candidates, false);
+                var candidates = FindNearCandidates(requestedCommandName, requestedCandidates);
+                var message = $"No YMM command matched: {requestedCommandName}";
+                if (candidates.Length > 0)
+                    message += $"; Near candidates: {string.Join(", ", candidates)}";
+
+                return FailCommand(result, ActionExecutionStatus.Failed, message, requestedCommandName, string.Empty, candidates, false);
             }
 
             var commandCandidates = new[]
@@ -123,6 +151,9 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
     }
 
     public IReadOnlyList<ShortcutCommandInfo> GetAvailableCommands()
+        => AvailableCommandsProvider();
+
+    private static IReadOnlyList<ShortcutCommandInfo> EnumerateAvailableCommands()
     {
         lock (cacheLock)
         {
@@ -206,16 +237,61 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
         return null;
     }
 
-    private ShortcutCommandInfo? ResolveCommandByName(string requestedCommandName)
+    private ShortcutCommandInfo? ResolveCommandByName(IReadOnlyList<string> requestedCommandNames)
     {
-        var normalizedRequested = NormalizeShortcutText(requestedCommandName);
-        foreach (var command in GetAvailableCommands())
+        foreach (var requestedCommandName in requestedCommandNames)
         {
-            if (NameMatches(command, requestedCommandName, normalizedRequested))
-                return command;
+            var normalizedRequested = NormalizeShortcutText(requestedCommandName);
+            foreach (var command in AvailableCommandsProvider())
+            {
+                if (NameMatches(command, requestedCommandName, normalizedRequested))
+                    return command;
+            }
         }
 
         return null;
+    }
+
+    private static string[] BuildRequestedCommandCandidates(string requestedCommandName)
+    {
+        var values = new List<string>();
+        AddCandidate(values, requestedCommandName);
+
+        foreach (var pair in commandAliases)
+        {
+            if (!pair.Value.Any(alias => string.Equals(alias, requestedCommandName, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            foreach (var alias in pair.Value)
+                AddCandidate(values, alias);
+        }
+
+        return values.ToArray();
+    }
+
+    private static string[] FindNearCandidates(string requestedCommandName, IReadOnlyList<string> requestedCandidates)
+    {
+        var values = new List<string>();
+        var hintTerms = BuildHintTerms(requestedCommandName, requestedCandidates);
+
+        foreach (var command in AvailableCommandsProvider())
+        {
+            if (CommandLooksRelated(command, hintTerms))
+                AddCandidate(values, GetCommandCandidateText(command));
+        }
+
+        foreach (var commandName in MainWindowCommandNamesProvider())
+        {
+            if (CommandLooksRelated(commandName, hintTerms))
+                AddCandidate(values, commandName);
+        }
+
+        return values.ToArray();
+    }
+
+    private static bool TryExecuteMainWindowCommand(IReadOnlyList<string> requestedCandidates, out string resolvedCommandName)
+    {
+        return MainWindowCommandInvoker(requestedCandidates, out resolvedCommandName);
     }
 
     private static bool NameMatches(ShortcutCommandInfo command, string requestedCommandName, string normalizedRequested)
@@ -237,6 +313,61 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
 
     private static string GetCommandCandidateText(ShortcutCommandInfo command)
         => $"{command.DisplayName} ({command.CommandTypeName})";
+
+    private static bool CommandLooksRelated(ShortcutCommandInfo command, IReadOnlyList<string> hintTerms)
+    {
+        return CommandLooksRelated(command.CommandTypeName, hintTerms)
+            || CommandLooksRelated(command.DisplayName, hintTerms)
+            || CommandLooksRelated(command.TextWithShortcut, hintTerms);
+    }
+
+    private static bool CommandLooksRelated(string value, IReadOnlyList<string> hintTerms)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return false;
+
+        return hintTerms.Any(term => value.Contains(term, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string[] BuildHintTerms(string requestedCommandName, IReadOnlyList<string> requestedCandidates)
+    {
+        var values = new List<string>();
+        foreach (var candidate in requestedCandidates)
+        {
+            AddHint(values, candidate);
+        }
+
+        if (requestedCommandName.Contains("コピー", StringComparison.OrdinalIgnoreCase))
+        {
+            AddHint(values, "copy");
+            AddHint(values, "clipboard");
+        }
+        else if (requestedCommandName.Contains("貼り付け", StringComparison.OrdinalIgnoreCase))
+        {
+            AddHint(values, "paste");
+            AddHint(values, "clipboard");
+        }
+
+        return values.ToArray();
+    }
+
+    private static void AddHint(List<string> values, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+
+        if (!values.Contains(value, StringComparer.OrdinalIgnoreCase))
+            values.Add(value);
+    }
+
+    private static void AddCandidate(List<string> values, string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return;
+
+        if (!values.Contains(value, StringComparer.OrdinalIgnoreCase))
+            values.Add(value);
+    }
 
     private static ShortcutExecutionResult FailCommand(
         ShortcutExecutionResult result,
@@ -574,5 +705,7 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
         };
     }
 }
+
+internal delegate bool TryInvokeMainWindowCommandDelegate(IReadOnlyList<string> commandNames, out string resolvedCommandName);
 
 public sealed record ShortcutCommandInfo(string CommandTypeName, string DisplayName, string TextWithShortcut);

@@ -21,6 +21,12 @@ public static class YmmInteropHelpers
 
     public static bool TryInvokeMainWindowCommand(IEnumerable<string> commandNames, params object?[] args)
     {
+        return TryInvokeMainWindowCommand(commandNames, out _, args);
+    }
+
+    public static bool TryInvokeMainWindowCommand(IEnumerable<string> commandNames, out string resolvedCommandName, params object?[] args)
+    {
+        resolvedCommandName = string.Empty;
         var window = Application.Current?.MainWindow;
         if (window is null)
             return false;
@@ -41,6 +47,7 @@ public static class YmmInteropHelpers
                         continue;
 
                     cmd.Execute(arg);
+                    resolvedCommandName = name;
                     PluginLogger.Info("YmmInteropHelpers", $"Executed window command: {name}");
                     return true;
                 }
