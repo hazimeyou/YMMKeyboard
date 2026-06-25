@@ -1,0 +1,36 @@
+# ShortcutPalette Reference Notes
+
+This note summarizes what was checked in the reference repo and what YMMKeyboard adopted.
+
+## Reference files
+
+- `ShortcutPalette\Services\YmmCommandService.cs`
+- `ShortcutPalette\ViewModels\ShortcutPaletteViewModel.cs`
+- `ShortcutPalette\Views\SettingsView.xaml.cs`
+
+## What we copied conceptually
+
+- Resolve YMM4 command bindings from the app's command catalog.
+- Prefer command execution when a confirmed binding exists.
+- Treat keyboard sending as a fallback, not the primary path for mapped commands.
+- Keep error handling explicit so the UI can report why a shortcut did not run.
+
+## What YMMKeyboard adopted
+
+- `shortcut.send` first resolves a confirmed YMM4 command binding.
+- `other.key-a` and `other.space` share the same shortcut execution path.
+- The executor uses a dedicated YMM4 window activator before fallback input sending.
+- Tap, sequence, key down, and key up are handled by separate execution modes.
+- Logs include target window information, foreground state, and send counts.
+
+## What YMMKeyboard did not adopt
+
+- It does not try to reproduce ShortcutPalette's UI or settings model.
+- It does not use `KeyGesture` to synthesize arbitrary input.
+- It does not install hooks or keep a global keyboard listener alive.
+
+## Practical constraints
+
+- YMM4 command resolution depends on the commands available in the running build.
+- The fallback path still depends on YMM4 foreground state and editor context.
+- Manual verification is still needed to confirm that the visible effect matches the sent input.

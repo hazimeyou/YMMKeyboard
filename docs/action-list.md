@@ -88,17 +88,19 @@ Mapping notes:
 
 | ActionId | ImplementationKind | CommandStatus | Notes |
 |---|---|---|---|
-| `shortcut.send` | `Shortcut` | `N/A` | Tries to resolve a confirmed YMM command binding first, then falls back to `SendInput` via `WindowsInputSender` |
+| `shortcut.send` | `Shortcut` | `N/A` | Tries confirmed YMM4 command bindings first, then activates YMM4 and falls back to `SendInput` via `WindowsInputSender` |
 | `other.key-a` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 | `other.space` | `Shortcut` | `N/A` | Uses the same shortcut executor path as `shortcut.send` |
 
 Shortcut notes:
 
 - `KeyGesture` is not used in the executor
-- The executor first tries to resolve a confirmed YMM shortcut binding and execute the matching command directly
-- If no command matches, the executor falls back to `SendInput`
-- Single key, modifier key, sequence, key down, and key up are all handled by the same shortcut executor
-- The executor tries to keep YMM4 foreground when possible before sending input
+- `shortcut.send` first resolves a confirmed YMM4 shortcut binding and executes the command directly when possible
+- `other.key-a` and `other.space` use the same shortcut executor path as `shortcut.send`
+- If no confirmed command matches, the executor activates YMM4 when possible and falls back to `SendInput`
+- Tap, sequence, key down, and key up are all handled by the same shortcut executor
+- The executor logs the target window, foreground state, requested send count, and actual send count
+- Sequence mode inserts a fixed delay between strokes
 
 ## DirectApi
 

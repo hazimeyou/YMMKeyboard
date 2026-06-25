@@ -28,13 +28,15 @@
 - `timeline.play`, `timeline.stop`, `timeline.go-start`, `timeline.go-end`, `timeline.zoom-in`, `timeline.zoom-out`, `item.copy`, `item.paste`, and `item.delete` were confirmed in the latest real-device run.
 - `item.parameter.adjust` successfully updated `X`, `Speed`, and `Length` in the latest log.
 - The wizard stores both `ExecutionResult` and `UserResult`.
-- `shortcut.send` now first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
+- `shortcut.send` first resolves confirmed YMM shortcut bindings and only falls back to the Windows input sender when no command matches.
+- `other.key-a` and `other.space` use the same shortcut execution pipeline as `shortcut.send`.
 
 ## What still needs real-device confirmation
 
 - `item.parameter.adjust` on `Y`, `Scale`, `Opacity`, and `Rotation` now uses the safe `Animation.AddToEachValues(double)` path, but it still needs manual confirmation on more item types.
 - `Volume` is item-type dependent.
 - Shortcut actions first try the YMM4 command binding path, then fall back to input sending when needed.
+- The shortcut executor logs target window, foreground state, and requested versus actual send count.
 - Some `Partial` actions remain fallback-based by design.
 
 ## Log interpretation
@@ -42,6 +44,7 @@
 - `ExecutionResult` means the executor output status.
 - `UserResult` means the manual verdict selected in the wizard.
 - If `ExecutionResult = Succeeded` and `UserResult = Failure`, the code ran, but the visible effect was not confirmed.
+- `ExecutionResult = Succeeded` and `UserResult = Failure` is common for shortcut key sending when the key press itself succeeded but the UI effect was not visible.
 
 ## Known limitations
 

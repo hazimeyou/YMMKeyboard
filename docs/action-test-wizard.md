@@ -58,8 +58,8 @@ Each session saves:
 
 The Markdown report includes:
 
-- `## 実行成功だが手動判定は失敗`
 - `## 失敗項目`
+- `## 実行成功だが手動判定は失敗`
 
 ## Memo field
 
@@ -101,7 +101,9 @@ Diagnostics actions are excluded from the full verification flow:
 - Some `Partial` actions rely on fallback commands or YMM4 context.
 - `Animation`-typed item parameters are updated only within the safe reflection path.
 - `Volume` may not exist on every item.
-- Shortcut actions try to resolve a confirmed YMM4 shortcut binding first, then fall back to input sending when needed. They still depend on focus and editor state for the fallback path.
+- Shortcut actions first resolve confirmed YMM4 shortcut bindings, then fall back to input sending when needed.
+- Tap, sequence, key down, and key up share the same shortcut execution pipeline.
+- The fallback path still depends on YMM4 focus and editor state.
 - Scenarios that already succeeded in the latest saved run are hidden from the next wizard run until a newer result set is saved.
 
 ## Log locations

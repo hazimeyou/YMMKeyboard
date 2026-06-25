@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Reflection;
 using System.Windows.Input;
+using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Logging;
 
 namespace YMMKeyboardPlugin.Actions;
@@ -389,7 +390,7 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
             parts.Add("Win");
 
         var key = KeyInterop.KeyFromVirtualKey(gesture.VirtualKey);
-        var keyText = key == System.Windows.Input.Key.None ? $"0x{gesture.VirtualKey:X2}" : key.ToString();
+        var keyText = key == WpfKey.None ? $"0x{gesture.VirtualKey:X2}" : key.ToString();
         parts.Add(keyText);
         return string.Join("+", parts);
     }
@@ -405,7 +406,6 @@ public sealed class YmmShortcutCommandExecutor : IShortcutCommandExecutor
                      ('（', '）'),
                      ('[', ']'),
                      ('［', '］'),
-                     ('【', '】'),
                  })
         {
             var openIndex = textWithShortcut.LastIndexOf(open);
