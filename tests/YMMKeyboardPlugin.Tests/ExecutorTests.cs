@@ -1,4 +1,4 @@
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using WpfKey = System.Windows.Input.Key;
 using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Models;
@@ -360,7 +360,7 @@ public class ExecutorTests
             {
                 ActionCategory = ActionCategory.Shortcut.ToString(),
                 ActionId = "shortcut.command",
-                Parameter = "Mode=Command;CommandName=再生/一時停止;RequireForeground=true",
+                Parameter = "CommandName=再生/一時停止;RequireForeground=true",
             }, "SW01", "UI");
 
             Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
@@ -368,6 +368,61 @@ public class ExecutorTests
             Assert.Equal(ShortcutExecutionMode.Command, fake.Commands[0].Mode);
             Assert.Equal("再生/一時停止", fake.Commands[0].RequestedCommandName);
             Assert.Empty(fake.Taps);
+        }
+        finally
+        {
+            ShortcutActionExecutor.ShortcutExecutor = previous;
+        }
+    }
+
+    [Fact]
+    public void Shortcut_command_action_defaults_to_command_mode_without_gesture_validation()
+    {
+        var previous = ShortcutActionExecutor.ShortcutExecutor;
+        var fake = new RecordingShortcutExecutor();
+        try
+        {
+            ShortcutActionExecutor.ShortcutExecutor = fake;
+
+            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.Shortcut.ToString(),
+                ActionId = "shortcut.command",
+                Parameter = "CommandName=コピー;RequireForeground=true",
+            }, "SW01", "UI");
+
+            Assert.Equal(ActionExecutionStatus.Succeeded, result.Status);
+            Assert.Single(fake.Commands);
+            Assert.Equal(ShortcutExecutionMode.Command, fake.Commands[0].Mode);
+            Assert.Equal("コピー", fake.Commands[0].RequestedCommandName);
+            Assert.Empty(fake.Taps);
+        }
+        finally
+        {
+            ShortcutActionExecutor.ShortcutExecutor = previous;
+        }
+    }
+
+    [Fact]
+    public void Shortcut_command_action_reports_missing_command_name_without_touching_gesture_validation()
+    {
+        var previous = ShortcutActionExecutor.ShortcutExecutor;
+        var fake = new RecordingShortcutExecutor();
+        try
+        {
+            ShortcutActionExecutor.ShortcutExecutor = fake;
+
+            var result = ActionExecutorRegistry.Execute(new ButtonConfig
+            {
+                ActionCategory = ActionCategory.Shortcut.ToString(),
+                ActionId = "shortcut.command",
+                Parameter = "RequireForeground=true",
+            }, "SW01", "UI");
+
+            Assert.Equal(ActionExecutionStatus.Failed, result.Status);
+            Assert.Empty(fake.Commands);
+            Assert.Empty(fake.Taps);
+            Assert.Contains("CommandName is empty", result.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -432,12 +487,12 @@ public class ExecutorTests
                     ShortcutMode = request.Mode,
                     RequestedCommandName = request.RequestedCommandName,
                     ResolvedCommandName = "PlayProject",
-                    CommandCandidates = "再生/一時停止 (PlayProject)",
+                    CommandCandidates = "蜀咲函/荳譎ょ●豁｢ (PlayProject)",
                     CanExecute = true,
                     ExecuteResult = "Executed",
                     TargetWindowTitle = "YMM4",
                     ExecutionResult = ActionExecutionStatus.Succeeded.ToString(),
-                    ExecutionMessage = "Shortcut command executed: 再生/一時停止",
+                    ExecutionMessage = "Shortcut command executed: 蜀咲函/荳譎ょ●豁｢",
                     Route = "Command",
                 }
             });
@@ -448,14 +503,14 @@ public class ExecutorTests
             ShortcutExecutionMode.Command,
             Array.Empty<ShortcutKeyStroke>(),
             RequireForeground: true,
-            RequestedCommandName: "再生/一時停止",
+            RequestedCommandName: "蜀咲函/荳譎ょ●豁｢",
             RawGestureText: string.Empty));
 
         var actionResult = result.ToActionExecutionResult();
         Assert.Equal(ActionExecutionStatus.Succeeded, actionResult.Status);
-        Assert.Equal("再生/一時停止", result.RequestedCommandName);
+        Assert.Equal("蜀咲函/荳譎ょ●豁｢", result.RequestedCommandName);
         Assert.Equal("PlayProject", result.ResolvedCommandName);
-        Assert.Equal("再生/一時停止 (PlayProject)", result.CommandCandidates);
+        Assert.Equal("蜀咲函/荳譎ょ●豁｢ (PlayProject)", result.CommandCandidates);
         Assert.True(result.CanExecute);
         Assert.Equal("Executed", result.ExecuteResult);
     }
@@ -478,7 +533,7 @@ public class ExecutorTests
             RawGestureText: string.Empty));
 
         Assert.Equal(ActionExecutionStatus.Failed, result.ToActionExecutionResult().Status);
-        Assert.Contains("empty", result.ExecutionMessage, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("shortcut.command CommandName is empty.", result.ExecutionMessage, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class DummyParameterItem
@@ -644,3 +699,4 @@ public class ExecutorTests
         }
     }
 }
+

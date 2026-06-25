@@ -11,6 +11,12 @@ public sealed class ShortcutActionExecutor : IActionExecutor
     public ActionExecutionResult Execute(ActionExecutionContext context)
     {
         var request = ShortcutExecutionRequest.From(context);
+        if (string.Equals(request.ActionId, "shortcut.command", StringComparison.OrdinalIgnoreCase) && request.Mode != ShortcutExecutionMode.Command)
+            request = request with { Mode = ShortcutExecutionMode.Command, Gestures = Array.Empty<ShortcutKeyStroke>() };
+
+        if (request.Mode == ShortcutExecutionMode.Command && string.IsNullOrWhiteSpace(request.RequestedCommandName))
+            return ActionExecutionResult.Failed("shortcut.command CommandName is empty.");
+
         if (request.Mode != ShortcutExecutionMode.Command && request.Gestures.Count == 0)
             return ActionExecutionResult.Failed($"Shortcut gesture is empty or invalid: {context.Parameters.GetValueOrDefault("Gesture") ?? context.Parameters.GetValueOrDefault("Key") ?? string.Empty}");
 

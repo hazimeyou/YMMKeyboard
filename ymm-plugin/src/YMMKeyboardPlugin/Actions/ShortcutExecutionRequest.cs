@@ -17,11 +17,15 @@ public sealed record ShortcutExecutionRequest(
         var gestureText = context.Parameters.GetValueOrDefault("Gesture") ?? context.Parameters.GetValueOrDefault("Key") ?? string.Empty;
         var requestedCommandName = context.Parameters.GetValueOrDefault("CommandName")
             ?? context.Parameters.GetValueOrDefault("Command")
-            ?? gestureText;
+            ?? context.Parameters.GetValueOrDefault("Name")
+            ?? context.Parameters.GetValueOrDefault("Parameter")
+            ?? string.Empty;
         var modeText = (context.Parameters.GetValueOrDefault("Mode") ?? "Tap").Trim();
         var requireForeground = TryParseBool(context.Parameters.GetValueOrDefault("RequireForeground"));
 
-        var mode = modeText.Equals("command", StringComparison.OrdinalIgnoreCase)
+        var mode = context.Definition.Id == "shortcut.command"
+            ? ShortcutExecutionMode.Command
+            : modeText.Equals("command", StringComparison.OrdinalIgnoreCase)
             ? ShortcutExecutionMode.Command
             : modeText.Equals("sequence", StringComparison.OrdinalIgnoreCase)
             ? ShortcutExecutionMode.Sequence

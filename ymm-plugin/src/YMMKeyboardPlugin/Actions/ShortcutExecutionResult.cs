@@ -74,7 +74,7 @@ public sealed record ShortcutExecutionResult
     public string BuildLogMessage()
     {
         var sb = new StringBuilder();
-        sb.Append($"ScenarioId={ScenarioId}; ActionId={ActionId}; Mode={ShortcutMode}; RequestedCommandName={RequestedCommandName}; Key={Key}; Modifiers={Modifiers}; SequenceCount={SequenceCount}; ");
+        sb.Append($"ScenarioId={ScenarioId}; ActionId={ActionId}; Mode={ShortcutMode}; CommandName={RequestedCommandName}; RequestedCommandName={RequestedCommandName}; Key={Key}; Modifiers={Modifiers}; SequenceCount={SequenceCount}; ");
         sb.Append($"TargetWindowTitle={TargetWindowTitle}; TargetProcessName={TargetProcessName}; BeforeForegroundWindowTitle={BeforeForegroundWindowTitle}; AfterForegroundWindowTitle={AfterForegroundWindowTitle}; ");
         sb.Append($"ActivateYmmResult={ActivateYmmResult}; SendInputRequestedCount={SendInputRequestedCount}; SendInputActualCount={SendInputActualCount}; ");
         sb.Append($"CommandCandidates={CommandCandidates}; CanExecute={CanExecute}; ExecuteResult={ExecuteResult}; ErrorMessage={ErrorMessage}; ");

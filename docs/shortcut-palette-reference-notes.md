@@ -18,7 +18,7 @@ This note summarizes what was checked in the reference repo and what YMMKeyboard
 ## What YMMKeyboard adopted
 
 - `shortcut.send` first resolves a confirmed YMM4 command binding.
-- `shortcut.command` directly executes a named YMM4 command binding when the command is already known.
+- `shortcut.command` directly executes a named YMM4 command binding when the command is already known, and it requires `CommandName`.
 - `other.key-a` and `other.space` share the same shortcut execution path.
 - The executor uses a dedicated YMM4 window activator before fallback input sending.
 - Tap, sequence, key down, and key up are handled by separate execution modes.

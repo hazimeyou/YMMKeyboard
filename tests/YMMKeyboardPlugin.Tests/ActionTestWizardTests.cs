@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Models;
@@ -115,7 +115,7 @@ public sealed class ActionTestWizardTests : IDisposable
         {
             ScenarioId = "timeline.play",
             ActionId = "timeline.play",
-            DisplayName = "蜀咲函",
+            DisplayName = "陷蜥ｲ蜃ｽ",
             Category = "Timeline",
             ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "Confirmed",
@@ -338,7 +338,7 @@ public sealed class ActionTestWizardTests : IDisposable
         {
             ScenarioId = "scenario.failure",
             ActionId = "timeline.play",
-            DisplayName = "陷蜥ｲ蜃ｽ",
+            DisplayName = "髯ｷﾂ陷･・ｲ陷・ｽｽ",
             Category = "Timeline",
             ImplementationKind = ActionImplementationKind.Command.ToString(),
             CommandStatus = "Confirmed",
@@ -381,11 +381,12 @@ public sealed class ActionTestWizardTests : IDisposable
         var mdPath = Path.ChangeExtension(jsonPath, ".md");
         var markdown = File.ReadAllText(mdPath);
 
-        Assert.Contains("## 失敗項目", markdown);
         Assert.Contains("## 実行成功だが手動判定は失敗", markdown);
+        Assert.Contains("## 失敗項目", markdown);
         Assert.Contains("scenario.failure", markdown);
         Assert.Contains("scenario.manual-fail", markdown);
         Assert.Contains("Timeline command unavailable", markdown);
     }
 }
+
 

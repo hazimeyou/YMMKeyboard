@@ -70,7 +70,7 @@ public sealed class YmmShortcutExecutor : IShortcutExecutor
                 return result;
 
             if (string.IsNullOrWhiteSpace(request.RequestedCommandName))
-                return Fail(result, "Requested command name is empty.");
+                return Fail(result, "shortcut.command CommandName is empty.");
 
             var commandResult = CommandExecutor.ExecuteCommand(request);
             result = result with

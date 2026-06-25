@@ -1,4 +1,4 @@
-using YMMKeyboardPlugin.Actions;
+﻿using YMMKeyboardPlugin.Actions;
 using YMMKeyboardPlugin.Models;
 
 namespace YMMKeyboardPlugin.Services;
