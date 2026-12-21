@@ -1,0 +1,1781 @@
+{
+  "entries": [
+    {
+      "CommandName": "AnchorPointRightCommand",
+      "DisplayName": "アンカーポイントを右へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを右へ"
+    },
+    {
+      "CommandName": "AnchorPointBottomRightCommand",
+      "DisplayName": "アンカーポイントを右下へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを右下へ"
+    },
+    {
+      "CommandName": "AnchorPointTopRightCommand",
+      "DisplayName": "アンカーポイントを右上へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを右上へ"
+    },
+    {
+      "CommandName": "AnchorPointBottomCommand",
+      "DisplayName": "アンカーポイントを下へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを下へ"
+    },
+    {
+      "CommandName": "AnchorPointLeftCommand",
+      "DisplayName": "アンカーポイントを左へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを左へ"
+    },
+    {
+      "CommandName": "AnchorPointBottomLeftCommand",
+      "DisplayName": "アンカーポイントを左下へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを左下へ"
+    },
+    {
+      "CommandName": "AnchorPointTopLeftCommand",
+      "DisplayName": "アンカーポイントを左上へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを左上へ"
+    },
+    {
+      "CommandName": "AnchorPointTopCommand",
+      "DisplayName": "アンカーポイントを上へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを上へ"
+    },
+    {
+      "CommandName": "AnchorPointCenterCommand",
+      "DisplayName": "アンカーポイントを中央へ",
+      "GroupName": "アンカーポイント",
+      "IconPath": "MDI_ImageFilterCenterFocus",
+      "FullDisplayName": "アンカーポイント / アンカーポイントを中央へ"
+    },
+    {
+      "CommandName": "ApplyEasingCommand",
+      "DisplayName": "イージングを適用",
+      "GroupName": "イージング",
+      "IconPath": "MDI_ChartBellCurveCumulative",
+      "FullDisplayName": "イージング / イージングを適用"
+    },
+    {
+      "CommandName": "InsertIntoGroupItemCommand",
+      "DisplayName": "グループ化",
+      "GroupName": "グループ化",
+      "IconPath": "MDI_Group",
+      "FullDisplayName": "グループ化 / グループ化"
+    },
+    {
+      "CommandName": "MoveToNewSceneCommand",
+      "DisplayName": "新しいシーンへ移動",
+      "GroupName": "シーンへ移動",
+      "IconPath": "MDI_MovieOpenPlusOutline",
+      "FullDisplayName": "シーンへ移動 / 新しいシーンへ移動"
+    },
+    {
+      "CommandName": "TextSplitterItemCommand",
+      "DisplayName": "テキストを分割",
+      "GroupName": "テキスト分割",
+      "IconPath": "M1.5 9H3.5V15H5.5V9H7.5V7H1.5zM10 7H11L9 15H8L10 7M12 7H13.5L15 9.5L16.5 7H18L15.8 11L18 15H16.5L15 12.5L13.5 15H12L14.2 11L12 7z",
+      "FullDisplayName": "テキスト分割 / テキストを分割"
+    },
+    {
+      "CommandName": "BookmarkToggleCommand",
+      "DisplayName": "ここをブックマーク",
+      "GroupName": "ブックマーク",
+      "IconPath": "MDI_Bookmark",
+      "FullDisplayName": "ブックマーク / ここをブックマーク"
+    },
+    {
+      "CommandName": "BookmarkClearCommand",
+      "DisplayName": "すべて削除",
+      "GroupName": "ブックマーク",
+      "IconPath": "MDI_Bookmark",
+      "FullDisplayName": "ブックマーク / すべて削除"
+    },
+    {
+      "CommandName": "BookmarkNextCommand",
+      "DisplayName": "次のブックマークへ",
+      "GroupName": "ブックマーク",
+      "IconPath": "MDI_Bookmark",
+      "FullDisplayName": "ブックマーク / 次のブックマークへ"
+    },
+    {
+      "CommandName": "BookmarkPreviousCommand",
+      "DisplayName": "前のブックマークへ",
+      "GroupName": "ブックマーク",
+      "IconPath": "MDI_Bookmark",
+      "FullDisplayName": "ブックマーク / 前のブックマークへ"
+    },
+    {
+      "CommandName": "RubyItemCommand",
+      "DisplayName": "ルビを振る",
+      "GroupName": "ルビ振り",
+      "IconPath": "MDI_FuriganaHorizontal",
+      "FullDisplayName": "ルビ振り / ルビを振る"
+    },
+    {
+      "CommandName": "LayerEditorResetCommand",
+      "DisplayName": "リセット",
+      "GroupName": "レイヤー一括編集",
+      "IconPath": "MDI_LabelMultiple",
+      "FullDisplayName": "レイヤー一括編集 / リセット"
+    },
+    {
+      "CommandName": "LayerEditorApplyCommand",
+      "DisplayName": "適用",
+      "GroupName": "レイヤー一括編集",
+      "IconPath": "MDI_LabelMultiple",
+      "FullDisplayName": "レイヤー一括編集 / 適用"
+    },
+    {
+      "CommandName": "ScreenAlignRightCommand",
+      "DisplayName": "右に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 右に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignBottomRightCommand",
+      "DisplayName": "右下に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 右下に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignTopRightCommand",
+      "DisplayName": "右上に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 右上に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignBottomCommand",
+      "DisplayName": "下に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 下に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignLeftCommand",
+      "DisplayName": "左に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 左に揃える"
+    },
+    {
+      "CommandName": "ScreenDistributeHorizontalCommand",
+      "DisplayName": "左右に等間隔に並べる",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 左右に等間隔に並べる"
+    },
+    {
+      "CommandName": "ScreenAlignBottomLeftCommand",
+      "DisplayName": "左下に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 左下に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignTopLeftCommand",
+      "DisplayName": "左上に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 左上に揃える"
+    },
+    {
+      "CommandName": "ScreenAlignTopCommand",
+      "DisplayName": "上に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 上に揃える"
+    },
+    {
+      "CommandName": "ScreenDistributeVerticalCommand",
+      "DisplayName": "上下に等間隔に並べる",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 上下に等間隔に並べる"
+    },
+    {
+      "CommandName": "ScreenAlignCenterCommand",
+      "DisplayName": "中央に揃える",
+      "GroupName": "位置を揃える",
+      "IconPath": "MDI_AlignHorizontalCenter",
+      "FullDisplayName": "位置を揃える / 中央に揃える"
+    },
+    {
+      "CommandName": "SeparateAudioItemCommand",
+      "DisplayName": "音声を分離",
+      "GroupName": "音声分離",
+      "IconPath": "M15 5.5H18V7.5H16V12.5C16 13.605 15.105 14.5 14 14.5S12 13.605 12 12.5 12.895 10.5 14 10.5C14.365 10.5 14.705 10.605 15 10.775V5.5ZM9.5 14.5H10.5L11.5 5.5H10.5L9.5 14.5ZM7.4 9.5 8.7 8.2V12L7.4 10.6V11.8A.3.3 90 017.1 12.1H3.3A.3.3 90 013 11.8V8.3A.3.3 90 013.3 8H7.1A.3.3 90 017.4 8.3V9.5Z",
+      "FullDisplayName": "音声分離 / 音声を分離"
+    },
+    {
+      "CommandName": "StaircaseItemCommand",
+      "DisplayName": "階段状に配置",
+      "GroupName": "階段状に配置",
+      "IconPath": "MDI_SortReverseVariant",
+      "FullDisplayName": "階段状に配置 / 階段状に配置"
+    },
+    {
+      "CommandName": "ReverseStaircaseItemCommand",
+      "DisplayName": "逆向きに階段状に配置",
+      "GroupName": "階段状に配置",
+      "IconPath": "MDI_SortReverseVariant",
+      "FullDisplayName": "階段状に配置 / 逆向きに階段状に配置"
+    },
+    {
+      "CommandName": "GapCheckSummaryCommand",
+      "DisplayName": "隙間確認",
+      "GroupName": "隙間チェック",
+      "IconPath": "MDI_Magnify",
+      "FullDisplayName": "隙間チェック / 隙間確認"
+    },
+    {
+      "CommandName": "GapCheckNextCommand",
+      "DisplayName": "次の隙間へ",
+      "GroupName": "隙間チェック",
+      "IconPath": "MDI_Magnify",
+      "FullDisplayName": "隙間チェック / 次の隙間へ"
+    },
+    {
+      "CommandName": "GapCheckPreviousCommand",
+      "DisplayName": "前の隙間へ",
+      "GroupName": "隙間チェック",
+      "IconPath": "MDI_Magnify",
+      "FullDisplayName": "隙間チェック / 前の隙間へ"
+    },
+    {
+      "CommandName": "SortAscendingItemCommand",
+      "DisplayName": "早い順に整列",
+      "GroupName": "整列",
+      "IconPath": "MDI_Sort",
+      "FullDisplayName": "整列 / 早い順に整列"
+    },
+    {
+      "CommandName": "SortDescendingItemCommand",
+      "DisplayName": "遅い順に整列",
+      "GroupName": "整列",
+      "IconPath": "MDI_Sort",
+      "FullDisplayName": "整列 / 遅い順に整列"
+    },
+    {
+      "CommandName": "KeyFrameShiftLaterCommand",
+      "DisplayName": "中間点を後ろにずらす",
+      "GroupName": "中間点ツール",
+      "IconPath": "MDI_SwapHorizontal",
+      "FullDisplayName": "中間点ツール / 中間点を後ろにずらす"
+    },
+    {
+      "CommandName": "KeyFrameShiftEarlierCommand",
+      "DisplayName": "中間点を前にずらす",
+      "GroupName": "中間点ツール",
+      "IconPath": "MDI_SwapHorizontal",
+      "FullDisplayName": "中間点ツール / 中間点を前にずらす"
+    },
+    {
+      "CommandName": "KeyFrameReverseCommand",
+      "DisplayName": "動きを反転",
+      "GroupName": "中間点ツール",
+      "IconPath": "MDI_SwapHorizontal",
+      "FullDisplayName": "中間点ツール / 動きを反転"
+    },
+    {
+      "CommandName": "LengthFitToSeekCommand",
+      "DisplayName": "シーク位置で終わるようにする",
+      "GroupName": "長さを合わせる",
+      "IconPath": "MDI_ArrowExpandHorizontal",
+      "FullDisplayName": "長さを合わせる / シーク位置で終わるようにする"
+    },
+    {
+      "CommandName": "LengthFitShortestCommand",
+      "DisplayName": "一番短いアイテムに揃える",
+      "GroupName": "長さを合わせる",
+      "IconPath": "MDI_ArrowExpandHorizontal",
+      "FullDisplayName": "長さを合わせる / 一番短いアイテムに揃える"
+    },
+    {
+      "CommandName": "LengthFitLongestCommand",
+      "DisplayName": "一番長いアイテムに揃える",
+      "GroupName": "長さを合わせる",
+      "IconPath": "MDI_ArrowExpandHorizontal",
+      "FullDisplayName": "長さを合わせる / 一番長いアイテムに揃える"
+    },
+    {
+      "CommandName": "LengthFitToNextCommand",
+      "DisplayName": "次のアイテムまで伸ばす",
+      "GroupName": "長さを合わせる",
+      "IconPath": "MDI_ArrowExpandHorizontal",
+      "FullDisplayName": "長さを合わせる / 次のアイテムまで伸ばす"
+    },
+    {
+      "CommandName": "MotionCopyCommand",
+      "DisplayName": "動きをコピー",
+      "GroupName": "動きのコピー",
+      "IconPath": "MDI_ContentCopy",
+      "FullDisplayName": "動きのコピー / 動きをコピー"
+    },
+    {
+      "CommandName": "MotionPasteCommand",
+      "DisplayName": "動きを貼り付け",
+      "GroupName": "動きのコピー",
+      "IconPath": "MDI_ContentCopy",
+      "FullDisplayName": "動きのコピー / 動きを貼り付け"
+    },
+    {
+      "CommandName": "TextTagCommand",
+      "DisplayName": "文字タグ",
+      "GroupName": "文字タグ",
+      "IconPath": "MDI_TagText",
+      "FullDisplayName": "文字タグ / 文字タグ"
+    },
+    {
+      "CommandName": "TachiePlacerItemCommand",
+      "DisplayName": "立ち絵を配置",
+      "GroupName": "立ち絵配置",
+      "IconPath": "MDI_AccountPlus",
+      "FullDisplayName": "立ち絵配置 / 立ち絵を配置"
+    },
+    {
+      "CommandName": "RecordingItemCommand",
+      "DisplayName": "録音の開始/停止",
+      "GroupName": "録音",
+      "IconPath": "MDI_RecordCircleOutline",
+      "FullDisplayName": "録音 / 録音の開始/停止"
+    }
+  ],
+  "all": [
+    {
+      "owner": "TextTag",
+      "category": "Text",
+      "Name": "TextTagCommand",
+      "DisplayName": "文字タグ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "TextSplitter",
+      "category": "Text",
+      "Name": "TextSplitterItemCommand",
+      "DisplayName": "テキストを分割",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "TachiePlacer",
+      "category": "Timeline",
+      "Name": "TachiePlacerItemCommand",
+      "DisplayName": "立ち絵を配置",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Staircase",
+      "category": "Timeline",
+      "Name": "StaircaseItemCommand",
+      "DisplayName": "階段状に配置",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Staircase",
+      "category": "Timeline",
+      "Name": "ReverseStaircaseItemCommand",
+      "DisplayName": "逆向きに階段状に配置",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Sort",
+      "category": "Timeline",
+      "Name": "SortAscendingItemCommand",
+      "DisplayName": "早い順に整列",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Sort",
+      "category": "Timeline",
+      "Name": "SortDescendingItemCommand",
+      "DisplayName": "遅い順に整列",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Shortcut",
+      "category": "Shortcuts",
+      "Name": "ShortcutCommand",
+      "DisplayName": "ショートカットを実行",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "SeparateAudio",
+      "category": "Audio",
+      "Name": "SeparateAudioItemCommand",
+      "DisplayName": "音声を分離",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignTopLeftCommand",
+      "DisplayName": "左上に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignTopCommand",
+      "DisplayName": "上に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignTopRightCommand",
+      "DisplayName": "右上に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignLeftCommand",
+      "DisplayName": "左に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignCenterCommand",
+      "DisplayName": "中央に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignRightCommand",
+      "DisplayName": "右に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignBottomLeftCommand",
+      "DisplayName": "左下に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignBottomCommand",
+      "DisplayName": "下に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenAlignBottomRightCommand",
+      "DisplayName": "右下に揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenDistributeHorizontalCommand",
+      "DisplayName": "左右に等間隔に並べる",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ScreenAlign",
+      "category": "Animation",
+      "Name": "ScreenDistributeVerticalCommand",
+      "DisplayName": "上下に等間隔に並べる",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "SceneMover",
+      "category": "Timeline",
+      "Name": "MoveToNewSceneCommand",
+      "DisplayName": "新しいシーンへ移動",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "SceneMover",
+      "category": "Timeline",
+      "Name": "MoveToSceneCommand",
+      "DisplayName": "指定したシーンへ移動",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "Ruby",
+      "category": "Text",
+      "Name": "RubyItemCommand",
+      "DisplayName": "ルビを振る",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Recording",
+      "category": "Audio",
+      "Name": "RecordingItemCommand",
+      "DisplayName": "録音の開始/停止",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "MotionCopy",
+      "category": "Animation",
+      "Name": "MotionCopyCommand",
+      "DisplayName": "動きをコピー",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "MotionCopy",
+      "category": "Animation",
+      "Name": "MotionPasteCommand",
+      "DisplayName": "動きを貼り付け",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Macro",
+      "category": "Utility",
+      "Name": "RunMacroItemCommand",
+      "DisplayName": "マクロを実行",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "LengthFit",
+      "category": "Timeline",
+      "Name": "LengthFitToNextCommand",
+      "DisplayName": "次のアイテムまで伸ばす",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "LengthFit",
+      "category": "Timeline",
+      "Name": "LengthFitLongestCommand",
+      "DisplayName": "一番長いアイテムに揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "LengthFit",
+      "category": "Timeline",
+      "Name": "LengthFitShortestCommand",
+      "DisplayName": "一番短いアイテムに揃える",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "LengthFit",
+      "category": "Timeline",
+      "Name": "LengthFitToSeekCommand",
+      "DisplayName": "シーク位置で終わるようにする",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "LayerEditor",
+      "category": "Timeline",
+      "Name": "LayerEditorApplyCommand",
+      "DisplayName": "適用",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "LayerEditor",
+      "category": "Timeline",
+      "Name": "LayerEditorResetCommand",
+      "DisplayName": "リセット",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Launcher",
+      "category": "Utility",
+      "Name": "LaunchItemCommand",
+      "DisplayName": "開く",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "KeyFrameTools",
+      "category": "Animation",
+      "Name": "KeyFrameShiftEarlierCommand",
+      "DisplayName": "中間点を前にずらす",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "KeyFrameTools",
+      "category": "Animation",
+      "Name": "KeyFrameReverseCommand",
+      "DisplayName": "動きを反転",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "KeyFrameTools",
+      "category": "Animation",
+      "Name": "KeyFrameShiftLaterCommand",
+      "DisplayName": "中間点を後ろにずらす",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "ItemPreset",
+      "category": "Utility",
+      "Name": "AddPresetItemCommand",
+      "DisplayName": "保存したアイテムを追加",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "ItemPreset",
+      "category": "Utility",
+      "Name": "SaveItemStockCommand",
+      "DisplayName": "選んでいるアイテムを保存して紐づける",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "ItemPreset",
+      "category": "Utility",
+      "Name": "OverwriteItemStockCommand",
+      "DisplayName": "紐づけ先を選んでいるアイテムで上書きする",
+      "RequiresItemParameter": true
+    },
+    {
+      "owner": "InsertIntoGroup",
+      "category": "Layout",
+      "Name": "InsertIntoGroupItemCommand",
+      "DisplayName": "グループ化",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "GapCheck",
+      "category": "Timeline",
+      "Name": "GapCheckNextCommand",
+      "DisplayName": "次の隙間へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "GapCheck",
+      "category": "Timeline",
+      "Name": "GapCheckPreviousCommand",
+      "DisplayName": "前の隙間へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "GapCheck",
+      "category": "Timeline",
+      "Name": "GapCheckSummaryCommand",
+      "DisplayName": "隙間確認",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Easing",
+      "category": "Animation",
+      "Name": "ApplyEasingCommand",
+      "DisplayName": "イージングを適用",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Bookmark",
+      "category": "Timeline",
+      "Name": "BookmarkToggleCommand",
+      "DisplayName": "ここをブックマーク",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Bookmark",
+      "category": "Timeline",
+      "Name": "BookmarkNextCommand",
+      "DisplayName": "次のブックマークへ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Bookmark",
+      "category": "Timeline",
+      "Name": "BookmarkPreviousCommand",
+      "DisplayName": "前のブックマークへ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "Bookmark",
+      "category": "Timeline",
+      "Name": "BookmarkClearCommand",
+      "DisplayName": "すべて削除",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointTopLeftCommand",
+      "DisplayName": "アンカーポイントを左上へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointTopCommand",
+      "DisplayName": "アンカーポイントを上へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointTopRightCommand",
+      "DisplayName": "アンカーポイントを右上へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointLeftCommand",
+      "DisplayName": "アンカーポイントを左へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointCenterCommand",
+      "DisplayName": "アンカーポイントを中央へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointRightCommand",
+      "DisplayName": "アンカーポイントを右へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointBottomLeftCommand",
+      "DisplayName": "アンカーポイントを左下へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointBottomCommand",
+      "DisplayName": "アンカーポイントを下へ",
+      "RequiresItemParameter": false
+    },
+    {
+      "owner": "AnchorPoint",
+      "category": "Animation",
+      "Name": "AnchorPointBottomRightCommand",
+      "DisplayName": "アンカーポイントを右下へ",
+      "RequiresItemParameter": false
+    }
+  ],
+  "shortcuts": [
+    {
+      "id": "Undo",
+      "DisplayName": "元に戻す",
+      "Group": "編集"
+    },
+    {
+      "id": "Redo",
+      "DisplayName": "やり直し",
+      "Group": "編集"
+    },
+    {
+      "id": "Cut",
+      "DisplayName": "切り取り",
+      "Group": "編集"
+    },
+    {
+      "id": "Copy",
+      "DisplayName": "コピー",
+      "Group": "編集"
+    },
+    {
+      "id": "Paste",
+      "DisplayName": "貼り付け",
+      "Group": "編集"
+    },
+    {
+      "id": "Clone",
+      "DisplayName": "複製",
+      "Group": "編集"
+    },
+    {
+      "id": "Delete",
+      "DisplayName": "削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteAndMoveAll",
+      "DisplayName": "削除して左寄せ",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteAndMoveLayer",
+      "DisplayName": "削除してレイヤーを左寄せ",
+      "Group": "編集"
+    },
+    {
+      "id": "CopyCurrentPositionItems",
+      "DisplayName": "再生位置のアイテムをコピー",
+      "Group": "編集"
+    },
+    {
+      "id": "CutCurrentPositionItems",
+      "DisplayName": "再生位置のアイテムを切り取り",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteCurrentPositionItems",
+      "DisplayName": "再生位置のアイテムを削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteItemSpace",
+      "DisplayName": "隙間を削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteAllLayerSpaces",
+      "DisplayName": "レイヤーの隙間をすべて削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteTimelineSpace",
+      "DisplayName": "隙間を削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteAllTimelineSpaces",
+      "DisplayName": "タイムラインの隙間をすべて削除",
+      "Group": "編集"
+    },
+    {
+      "id": "DeleteIsolatedRanges",
+      "DisplayName": "他にアイテムが存在しない区間を削除",
+      "Group": "編集"
+    },
+    {
+      "id": "AddTimelineSpace",
+      "DisplayName": "空白を追加",
+      "Group": "編集"
+    },
+    {
+      "id": "SplitCurrentPosition",
+      "DisplayName": "再生位置で分割",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SplitCurrentPositionItems",
+      "DisplayName": "再生位置のアイテムを分割",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ChangeItemLength",
+      "DisplayName": "アイテムの長さを変更",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ResetItemLength",
+      "DisplayName": "アイテムの長さをリセット",
+      "Group": "アイテム"
+    },
+    {
+      "id": "Group",
+      "DisplayName": "グループ化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "Ungroup",
+      "DisplayName": "グループを解除",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ToggleGroup",
+      "DisplayName": "グループ化/グループを解除",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ToggleVisibility",
+      "DisplayName": "アイテムを表示/非表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "EnableVisibility",
+      "DisplayName": "アイテムを表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "DisableVisibility",
+      "DisplayName": "アイテムを非表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ToggleLock",
+      "DisplayName": "プレビューエリアでの操作を有効化/無効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "Lock",
+      "DisplayName": "プレビューエリアでの操作を無効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "Unlock",
+      "DisplayName": "プレビューエリアでの操作を有効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ToggleWaveform",
+      "DisplayName": "波形を表示/非表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "EnableWaveform",
+      "DisplayName": "波形を表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "DisableWaveform",
+      "DisplayName": "波形を非表示",
+      "Group": "アイテム"
+    },
+    {
+      "id": "ToggleClipping",
+      "DisplayName": "上のアイテムでクリッピングを有効化/無効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "EnableClipping",
+      "DisplayName": "上のアイテムでクリッピングを有効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "DisableClipping",
+      "DisplayName": "上のアイテムでクリッピングを無効化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SetToDefaultItem",
+      "DisplayName": "デフォルトに設定",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SetToCharacterVoice",
+      "DisplayName": "ボイス設定をキャラクターに反映",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SetToCharacterJimaku",
+      "DisplayName": "字幕設定をキャラクターに反映",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SetToCharacterFace",
+      "DisplayName": "表情設定をキャラクターに反映",
+      "Group": "アイテム"
+    },
+    {
+      "id": "SeparateVoiceTextToTextItem",
+      "DisplayName": "ボイスアイテムの字幕をテキストアイテムとして分離",
+      "Group": "アイテム"
+    },
+    {
+      "id": "CreateFaceItemFromVoiceItem",
+      "DisplayName": "ボイスアイテムの表情を元に表情アイテムを作成",
+      "Group": "アイテム"
+    },
+    {
+      "id": "MonotonizeSelectedAquesTalkVoice",
+      "DisplayName": "選択中のAquesTalk系ボイスを棒読み化",
+      "Group": "アイテム"
+    },
+    {
+      "id": "AlignItemsLeft",
+      "DisplayName": "アイテムを左寄せ",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignItemsRight",
+      "DisplayName": "アイテムを右寄せ",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignItemsCenter",
+      "DisplayName": "アイテムを中央寄せ",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignItemsHorizontal",
+      "DisplayName": "アイテムを横一列に整列",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignItemsVertical",
+      "DisplayName": "アイテムを縦一列に整列",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignPositionAndLengthToAboveItem",
+      "DisplayName": "上のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignPositionAndLengthToBelowItem",
+      "DisplayName": "下のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignHeadToAboveItem",
+      "DisplayName": "先頭を上のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignTailToAboveItem",
+      "DisplayName": "末尾を上のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignHeadToBelowItem",
+      "DisplayName": "先頭を下のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "AlignTailToBelowItem",
+      "DisplayName": "末尾を下のアイテムに揃える",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToLeftFrame",
+      "DisplayName": "前のフレームに移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToRightFrame",
+      "DisplayName": "次のフレームに移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToUpLayer",
+      "DisplayName": "上レイヤーに移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToDownLayer",
+      "DisplayName": "下レイヤーに移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToPreviousSecond",
+      "DisplayName": "1秒前に移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveSelectedItemsToNextSecond",
+      "DisplayName": "1秒後に移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveToHigherLayer",
+      "DisplayName": "上のレイヤーへ移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "MoveToLowerLayer",
+      "DisplayName": "下のレイヤーへ移動",
+      "Group": "整列・移動"
+    },
+    {
+      "id": "SelectAll",
+      "DisplayName": "すべて選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectRightItems",
+      "DisplayName": "右のアイテムをすべて選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectLeftItems",
+      "DisplayName": "左のアイテムをすべて選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectRightItemsOfSelectedItems",
+      "DisplayName": "選択中のアイテムの右のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectLeftItemsOfSelectedItems",
+      "DisplayName": "選択中のアイテムの左のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectUpItem",
+      "DisplayName": "ひとつ上のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectDownItem",
+      "DisplayName": "ひとつ下のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectLeftItem",
+      "DisplayName": "ひとつ左のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectRightItem",
+      "DisplayName": "ひとつ右のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "SelectCurrentPositionItems",
+      "DisplayName": "再生位置のアイテムを選択",
+      "Group": "選択"
+    },
+    {
+      "id": "AddVoiceItem",
+      "DisplayName": "ボイスアイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddTextItem",
+      "DisplayName": "テキストアイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddVideoItem",
+      "DisplayName": "動画アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddAudioItem",
+      "DisplayName": "音声アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddImageItem",
+      "DisplayName": "画像アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddShapeItem",
+      "DisplayName": "図形アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddTachieItem",
+      "DisplayName": "立ち絵アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddFaceItem",
+      "DisplayName": "表情アイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddEffectItem",
+      "DisplayName": "エフェクトアイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddTransitionItem",
+      "DisplayName": "場面切り替えアイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddGroupItem",
+      "DisplayName": "グループ制御",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddFrameBufferItem",
+      "DisplayName": "画面の複製",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddSceneItem",
+      "DisplayName": "シーンアイテム",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddFileItem",
+      "DisplayName": "ファイルを追加",
+      "Group": "アイテムの追加"
+    },
+    {
+      "id": "AddKeyFrameAtCurrentFrame",
+      "DisplayName": "現在の再生位置に中間点を追加",
+      "Group": "中間点"
+    },
+    {
+      "id": "RemoveKeyFrameAtCurrentFrame",
+      "DisplayName": "現在の再生位置の中間点を削除",
+      "Group": "中間点"
+    },
+    {
+      "id": "AddKeyFrameAtCursorPosition",
+      "DisplayName": "カーソル位置に中間点を追加",
+      "Group": "中間点"
+    },
+    {
+      "id": "RemoveKeyFrameAtCursorPosition",
+      "DisplayName": "カーソル位置の中間点を削除",
+      "Group": "中間点"
+    },
+    {
+      "id": "AddSymmetricKeyFrames",
+      "DisplayName": "対称位置に中間点を追加",
+      "Group": "中間点"
+    },
+    {
+      "id": "DistributeKeyFramesEvenly",
+      "DisplayName": "中間点を均等配置",
+      "Group": "中間点"
+    },
+    {
+      "id": "SplitAtKeyFrame",
+      "DisplayName": "中間点で分割",
+      "Group": "中間点"
+    },
+    {
+      "id": "SplitAtAllKeyFrames",
+      "DisplayName": "全ての中間点で分割",
+      "Group": "中間点"
+    },
+    {
+      "id": "RemoveAllKeyFrames",
+      "DisplayName": "全ての中間点を削除",
+      "Group": "中間点"
+    },
+    {
+      "id": "PlayPause",
+      "DisplayName": "再生/一時停止",
+      "Group": "再生"
+    },
+    {
+      "id": "Stop",
+      "DisplayName": "停止",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToStart",
+      "DisplayName": "動画の先頭に移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToEnd",
+      "DisplayName": "動画の末尾に移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToPreviousFrame",
+      "DisplayName": "前のフレームへ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToNextFrame",
+      "DisplayName": "次のフレームへ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToPreviousSecond",
+      "DisplayName": "1秒前へ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToNextSecond",
+      "DisplayName": "1秒先へ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToPrevEditPoint",
+      "DisplayName": "前の編集点へ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "SeekToNextEditPoint",
+      "DisplayName": "次の編集点へ移動",
+      "Group": "再生"
+    },
+    {
+      "id": "ToggleRepeat",
+      "DisplayName": "リピート再生を切り替え",
+      "Group": "再生"
+    },
+    {
+      "id": "PlaybackRateDown",
+      "DisplayName": "再生速度を下げる",
+      "Group": "再生"
+    },
+    {
+      "id": "PlaybackRateUp",
+      "DisplayName": "再生速度を上げる",
+      "Group": "再生"
+    },
+    {
+      "id": "PlaybackRateReset",
+      "DisplayName": "再生速度をリセット",
+      "Group": "再生"
+    },
+    {
+      "id": "ReloadPlayer",
+      "DisplayName": "プレイヤーを再読み込み",
+      "Group": "再生"
+    },
+    {
+      "id": "ZoomInTimeline",
+      "DisplayName": "タイムラインを拡大",
+      "Group": "表示"
+    },
+    {
+      "id": "ZoomOutTimeline",
+      "DisplayName": "タイムラインを縮小",
+      "Group": "表示"
+    },
+    {
+      "id": "ZoomInPreview",
+      "DisplayName": "プレビューを拡大",
+      "Group": "表示"
+    },
+    {
+      "id": "ZoomOutPreview",
+      "DisplayName": "プレビューを縮小",
+      "Group": "表示"
+    },
+    {
+      "id": "FitPreviewZoom",
+      "DisplayName": "プレビューをフィット表示",
+      "Group": "表示"
+    },
+    {
+      "id": "SizeUpLayer",
+      "DisplayName": "レイヤーの高さを上げる",
+      "Group": "表示"
+    },
+    {
+      "id": "SizeDownLayer",
+      "DisplayName": "レイヤーの高さを下げる",
+      "Group": "表示"
+    },
+    {
+      "id": "SizeUpToolBar",
+      "DisplayName": "ツールバーの高さを上げる",
+      "Group": "表示"
+    },
+    {
+      "id": "SizeDownToolBar",
+      "DisplayName": "ツールバーの高さを下げる",
+      "Group": "表示"
+    },
+    {
+      "id": "ToggleVerticalLine",
+      "DisplayName": "グリッド線を表示/非表示",
+      "Group": "表示"
+    },
+    {
+      "id": "EnableVerticalLine",
+      "DisplayName": "グリッド線を表示",
+      "Group": "表示"
+    },
+    {
+      "id": "DisableVerticalLine",
+      "DisplayName": "グリッド線を非表示",
+      "Group": "表示"
+    },
+    {
+      "id": "SwitchControlPointVisibility",
+      "DisplayName": "制御点の表示を切り替え",
+      "Group": "表示"
+    },
+    {
+      "id": "TogglePeakMeterVisibility",
+      "DisplayName": "ピークメーターを表示",
+      "Group": "表示"
+    },
+    {
+      "id": "ToggleLoudnessMeterVisibility",
+      "DisplayName": "ラウドネスメーターを表示",
+      "Group": "表示"
+    },
+    {
+      "id": "AddLayer",
+      "DisplayName": "追加(_L)",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "DeleteLayer",
+      "DisplayName": "削除(_D)",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "MoveUpLayer",
+      "DisplayName": "上へ移動(_W)",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "MoveDownLayer",
+      "DisplayName": "下へ移動(_S)",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "ToggleLayerVisibility",
+      "DisplayName": "表示(_V)",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "DisableOtherLayers",
+      "DisplayName": "他のレイヤーを非表示",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "EnableAllLayers",
+      "DisplayName": "すべてのレイヤーを表示",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "ResetAllLayerSettings",
+      "DisplayName": "すべてのレイヤー設定を初期化",
+      "Group": "レイヤー"
+    },
+    {
+      "id": "ChangeCharacter",
+      "DisplayName": "キャラクターを変更",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "ChangePreviousCharacter",
+      "DisplayName": "前のキャラクターに変更",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "ChangeNextCharacter",
+      "DisplayName": "次のキャラクターに変更",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "ChangeVoiceMode",
+      "DisplayName": "音声追加モードを変更",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "CreateNewScene",
+      "DisplayName": "新しいシーンを作成",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "DeleteScene",
+      "DisplayName": "シーンを削除",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "RenameScene",
+      "DisplayName": "シーンの名前を変更",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "SelectPreviousScene",
+      "DisplayName": "前のシーンに切り替え",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "SelectNextScene",
+      "DisplayName": "次のシーンに切り替え",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "MoveSceneLeft",
+      "DisplayName": "シーンを左に移動",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "MoveSceneRight",
+      "DisplayName": "シーンを右に移動",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "OpenScenePreviewWindow",
+      "DisplayName": "シーンのプレビューを別ウィンドウで表示",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "SaveSceneAsTemplate",
+      "DisplayName": "シーンをテンプレートとして保存",
+      "Group": "キャラクター・シーン"
+    },
+    {
+      "id": "CreateProject",
+      "DisplayName": "プロジェクトを新規作成",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "OpenProject",
+      "DisplayName": "プロジェクトを開く",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "CloseProject",
+      "DisplayName": "プロジェクトを閉じる",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "SaveProject",
+      "DisplayName": "プロジェクトを保存",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "SaveProjectAs",
+      "DisplayName": "プロジェクトを別名で保存",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "OpenScenarioFile",
+      "DisplayName": "台本ファイルを開く",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "ImportSubtitleFile",
+      "DisplayName": "字幕ファイルをテキストアイテムとしてインポート",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "ImportSubtitleFileAsVoiceItem",
+      "DisplayName": "字幕ファイルをボイスアイテムとしてインポート",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "OutputVideo",
+      "DisplayName": "動画出力",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "OutputExo",
+      "DisplayName": "Exo出力",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "SaveThumbnail",
+      "DisplayName": "サムネイル画像を出力",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "SaveThumbnailToClipboard",
+      "DisplayName": "サムネイル画像をクリップボードに出力",
+      "Group": "プロジェクト"
+    },
+    {
+      "id": "SaveTemplate",
+      "DisplayName": "テンプレートに登録",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "ImportTemplate",
+      "DisplayName": "テンプレートをインポート",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "ExportItemTemplate",
+      "DisplayName": "選択中のテンプレートをエクスポート",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "ExportVideoEffectTemplate",
+      "DisplayName": "テンプレートをエクスポート",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "ExportAudioEffectTemplate",
+      "DisplayName": "テンプレートをエクスポート",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenTemplateMenu",
+      "DisplayName": "テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenVoiceTemplateMenu",
+      "DisplayName": "ボイステンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenTextTemplateMenu",
+      "DisplayName": "テキストテンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenVideoTemplateMenu",
+      "DisplayName": "動画テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenAudioTemplateMenu",
+      "DisplayName": "音声テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenImageTemplateMenu",
+      "DisplayName": "画像テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenShapeTemplateMenu",
+      "DisplayName": "図形テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenEffectTemplateMenu",
+      "DisplayName": "エフェクトテンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenFrameBufferTemplateMenu",
+      "DisplayName": "画面の複製テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenGroupTemplateMenu",
+      "DisplayName": "グループ制御テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenTachieTemplateMenu",
+      "DisplayName": "立ち絵テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenFaceTemplateMenu",
+      "DisplayName": "表情テンプレート一覧を開く",
+      "Group": "テンプレート"
+    },
+    {
+      "id": "OpenSettingWindow",
+      "DisplayName": "設定",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenScenarioWindow",
+      "DisplayName": "台本編集",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenDictionaryWindow",
+      "DisplayName": "単語・発音辞書",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenResourceWindow",
+      "DisplayName": "使用素材一覧",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenSearchWindow",
+      "DisplayName": "検索",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenReplaceWindow",
+      "DisplayName": "置換",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenVideoInfoEditorWindow",
+      "DisplayName": "動画の設定",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenCharacterEditorWindow",
+      "DisplayName": "キャラクターの編集",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenTemplateEditorWindow",
+      "DisplayName": "テンプレートを編集",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenVerticalLineSettingsWindow",
+      "DisplayName": "グリッド設定",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "CreateNewWindow",
+      "DisplayName": "新しいウィンドウを開く",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenApplicationDirectory",
+      "DisplayName": "アプリケーションフォルダを開く",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenUserDirectory",
+      "DisplayName": "ユーザーフォルダを開く",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenPluginDirectory",
+      "DisplayName": "プラグインフォルダを開く",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "OpenTemporaryDirectory",
+      "DisplayName": "作業フォルダを開く",
+      "Group": "ウィンドウ・フォルダ"
+    },
+    {
+      "id": "GenerateScenarioLineByAI",
+      "DisplayName": "AIにセリフの続きを考えてもらう",
+      "Group": "その他"
+    },
+    {
+      "id": "FocusToDefaultPropertyEditor",
+      "DisplayName": "編集エリアのセリフ欄/テキスト欄にフォーカスを移す",
+      "Group": "その他"
+    },
+    {
+      "id": "SaveLayoutPreset",
+      "DisplayName": "プリセットを保存",
+      "Group": "その他"
+    },
+    {
+      "id": "ResetLayout",
+      "DisplayName": "レイアウトをリセット",
+      "Group": "その他"
+    },
+    {
+      "id": "ResetUIScale",
+      "DisplayName": "UIの拡大率を100%にリセット",
+      "Group": "その他"
+    },
+    {
+      "id": "ExportLogFile",
+      "DisplayName": "ログファイルを出力",
+      "Group": "その他"
+    },
+    {
+      "id": "OpenAboutWindow",
+      "DisplayName": "ゆっくりMovieMakerについて",
+      "Group": "その他"
+    },
+    {
+      "id": "OpenFeedbackWindow",
+      "DisplayName": "フィードバックを送信",
+      "Group": "その他"
+    },
+    {
+      "id": "OpenUpdaterWindow",
+      "DisplayName": "YMM4のバージョンを変更する",
+      "Group": "その他"
+    },
+    {
+      "id": "CloseWindow",
+      "DisplayName": "ウィンドウを閉じる",
+      "Group": "その他"
+    },
+    {
+      "id": "Exit",
+      "DisplayName": "終了",
+      "Group": "その他"
+    }
+  ]
+}
