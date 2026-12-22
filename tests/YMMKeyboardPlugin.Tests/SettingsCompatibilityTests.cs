@@ -7,6 +7,11 @@ using Xunit;
 
 namespace YMMKeyboardPlugin.Tests;
 
+// These cases replace the process-wide settings resolver and Current instance.
+[CollectionDefinition("Settings file", DisableParallelization = true)]
+public sealed class SettingsFileCollection { }
+
+[Collection("Settings file")]
 public class SettingsCompatibilityTests : IDisposable
 {
     private readonly string tempRoot;
@@ -23,6 +28,7 @@ public class SettingsCompatibilityTests : IDisposable
     public void Dispose()
     {
         YMMKeyboardSettings.SettingsDirectoryPathResolver = previousResolver;
+        _ = new YMMKeyboardSettings();
         try
         {
             if (Directory.Exists(tempRoot))
@@ -92,9 +98,11 @@ public class SettingsCompatibilityTests : IDisposable
         }
         """);
 
-        _ = new YMMKeyboardSettings();
-
+        var settings = new YMMKeyboardSettings();
         var filePath = Path.Combine(tempRoot, "YMMKeyboardSettings.json");
+        using var before = JsonDocument.Parse(File.ReadAllText(filePath));
+        Assert.Equal(1, before.RootElement.GetProperty("SettingsVersion").GetInt32());
+        settings.UpdateRotarySensitivity(2);
         var json = File.ReadAllText(filePath);
         using var doc = JsonDocument.Parse(json);
 
@@ -137,6 +145,44 @@ public class SettingsCompatibilityTests : IDisposable
         Assert.Equal("shortcut.send", config.ActionId);
         Assert.Equal(ActionExecutionStatus.Unsupported, result.Status);
         Assert.Contains("shortcut.send was removed", result.Message);
+    }
+
+    [Fact]
+    public void Old_device_layout_waits_for_confirmation_and_preserves_original()
+    {
+        WriteSettingsFile("""
+        {
+          "SettingsVersion": 2, "RotarySensitivity": 3, "KnownDeviceUids": ["00112233", "aabbccdd"],
+          "DeviceButtonConfigs": {
+            "00112233": { "SW08": { "ActionCategory": "ToolBox", "ActionName": "再生", "ActionId": "Missing.Id", "Parameter": "x=5" }},
+            "aabbccdd": { "SW08": { "ActionCategory": "Timeline", "ActionName": "停止", "ActionId": "timeline.stop" }}
+          },
+          "DeviceComboButtonConfigs": { "00112233": { "SW07+SW08": { "ActionCategory": "ToolBox", "ActionName": "停止", "ActionId": "" }}}
+        }
+        """);
+        var path = Path.Combine(tempRoot, "YMMKeyboardSettings.json");
+        var original = File.ReadAllBytes(path);
+        var settings = new YMMKeyboardSettings();
+        Assert.True(settings.NeedsMatrixReview);
+        settings.RegisterKnownDeviceUid("aabbcc11");
+        Assert.Equal(original, File.ReadAllBytes(path));
+        settings.ConfirmMatrixLayout();
+        Assert.Equal(original, File.ReadAllBytes(Assert.Single(Directory.GetFiles(tempRoot, "*.pre-r1.*"))));
+        var restored = new YMMKeyboardSettings();
+        Assert.False(restored.NeedsMatrixReview);
+        Assert.Equal(3, restored.RotarySensitivity);
+        var missing = restored.GetDeviceButtonConfig("00112233", "SW08");
+        Assert.Equal("Missing.Id", missing.ActionId);
+        Assert.Equal("x=5", missing.Parameter);
+        Assert.Equal("timeline.stop", restored.GetDeviceButtonConfig("aabbccdd", "SW08").ActionId);
+        var combo = restored.GetDeviceComboButtonConfig("00112233", "SW07+SW08");
+        Assert.Equal("", combo.ActionId);
+        foreach (var config in new[] { missing, combo })
+        {
+            Assert.Equal(ActionCategory.ToolBox, ActionCatalog.Resolve(config)!.Category);
+            Assert.Equal(ActionExecutionStatus.Unsupported, ActionExecutorRegistry.Execute(config, "SW08", "device").Status);
+        }
+        Assert.Equal(40, ActionCatalog.Definitions.Count);
     }
 
     private void WriteSettingsFile(string json)

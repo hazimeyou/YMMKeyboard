@@ -81,8 +81,8 @@ public static class SwitchLayout
             (33, "SW29"),
             (34, "SW30"),
             (35, "SW35"),
-            (36, "SW37"),
-            (37, "SW36")
+            (36, "SW36"),
+            (37, "SW37")
         };
 
     public static bool TryGetSwitchName(int switchId, out string switchName)
@@ -99,6 +99,9 @@ public static class SwitchLayout
         switchName = string.Empty;
         return false;
     }
+
+    public static bool TryGetMatrixSwitchId(int row, int col, out int switchId)
+        => matrixSwitchIds.TryGetValue((row, col), out switchId);
 
     public static bool TryGetMatrixSwitchName(int row, int col, out string switchName)
     {

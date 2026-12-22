@@ -61,6 +61,13 @@ public static class YmmInteropHelpers
         return false;
     }
 
+    internal static bool IsHostProcessForeground()
+    {
+        var window = GetForegroundWindow();
+        return window != IntPtr.Zero && GetWindowThreadProcessId(window, out var pid) != 0
+            && pid == Environment.ProcessId;
+    }
+
     public static bool IsYmmForeground(out string detail)
     {
         detail = string.Empty;

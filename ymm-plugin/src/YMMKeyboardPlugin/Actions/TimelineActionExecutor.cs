@@ -1,5 +1,6 @@
 using YMMKeyboardPlugin.Logging;
 using YMMKeyboardPlugin.Models;
+using System.Windows;
 
 namespace YMMKeyboardPlugin.Actions;
 
@@ -13,88 +14,55 @@ public sealed class TimelineActionExecutor : IActionExecutor
 
     public ActionExecutionResult Execute(ActionExecutionContext context)
     {
-        return context.Definition.Id switch
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+            return context.Input is null ? ExecuteOnUiThread(context) : ActionExecutionResult.Skipped("UI unavailable");
+        if (dispatcher.HasShutdownStarted) return ActionExecutionResult.Skipped("UI stopping");
+        var expected = KeyboardAction.Generation;
+        ActionExecutionResult Run() => expected == KeyboardAction.Generation
+            ? ExecuteOnUiThread(context)
+            : ActionExecutionResult.Skipped("Timeline changed");
+        return dispatcher.CheckAccess() ? Run() : dispatcher.Invoke(Run);
+    }
+
+    private static ActionExecutionResult ExecuteOnUiThread(ActionExecutionContext context)
+    {
+        var id = context.Definition.Id;
+        if (id is not ("timeline.seek.plus-frame" or "timeline.seek.minus-frame"
+            or "timeline.seek.plus-seconds" or "timeline.seek.minus-seconds"
+            or "timeline.go-start" or "timeline.go-end"))
+            return ExecuteCommandBased(id);
+
+        if (Application.Current?.Dispatcher.CheckAccess() != true)
+            return ActionExecutionResult.Skipped("No UI dispatcher for seek");
+        var timeline = KeyboardAction.TimelineInstance;
+        if (timeline is null || timeline.Length <= 0)
+            return ActionExecutionResult.Skipped("No active timeline");
+        var raw = context.Config.Parameter;
+        int.TryParse(raw, out var legacyFrames);
+        var frames = context.Parameters.GetInt("Frames", Math.Max(1, legacyFrames));
+        var seconds = context.Parameters.GetDouble("Seconds", 1);
+        var delta = SeekDelta(id, frames, seconds, timeline.VideoInfo.FPS);
+        if (delta is null)
+            return ActionExecutionResult.Skipped("Invalid seek parameter");
+        return KeyboardAction.SeekTimeline(timeline, delta.Value);
+    }
+
+    internal static int? SeekDelta(string id, int frames, double seconds, double fps)
+    {
+        var scaled = Math.Round(seconds * fps, MidpointRounding.AwayFromZero);
+        int? span = seconds >= 0.1 && fps > 0 && double.IsFinite(scaled) && scaled <= int.MaxValue
+            ? Math.Max(1, (int)scaled) : null;
+        return id switch
         {
-            "timeline.seek.plus-frame" => SeekFrames(1, context),
-            "timeline.seek.minus-frame" => SeekFrames(-1, context),
-            "timeline.seek.plus-seconds" => SeekSeconds(1, context),
-            "timeline.seek.minus-seconds" => SeekSeconds(-1, context),
-            _ => ExecuteCommandBased(context.Definition.Id),
+            "timeline.go-start" => int.MinValue,
+            "timeline.go-end" => int.MaxValue,
+            "timeline.seek.plus-frame" when frames > 0 => frames,
+            "timeline.seek.minus-frame" when frames > 0 => -frames,
+            "timeline.seek.plus-seconds" => span,
+            "timeline.seek.minus-seconds" => -span,
+            _ => null,
         };
-    }
-
-    private static ActionExecutionResult SeekFrames(int directionSign, ActionExecutionContext context)
-    {
-        var frames = Math.Max(1, context.Parameters.GetInt("Frames", 1));
-        var delta = frames * directionSign;
-
-        if (TryExecuteCommand(directionSign >= 0 ? "timeline.seek.plus-frame" : "timeline.seek.minus-frame", out var commandResult))
-            return commandResult;
-
-        try
-        {
-            if (delta >= 0)
-                KeyboardAction.PlusSeekFrame(delta);
-            else
-                KeyboardAction.MinusSeekFrame(Math.Abs(delta));
-
-            var success = ActionExecutionResult.Success($"Timeline seek executed: {delta} frame(s)", ActionImplementationKind.DirectApi);
-            success.ExecutorName = nameof(TimelineActionExecutor);
-            success.ExecutionResult = success.Status.ToString();
-            success.ExecutionMessage = success.Message;
-            return success;
-        }
-        catch (Exception ex)
-        {
-            PluginLogger.Warn("TimelineActionExecutor", $"Frame seek failed: {delta}; {ex.Message}");
-            var failed = ActionExecutionResult.Partial($"Timeline seek failed: {delta}; {ex.Message}", ActionImplementationKind.Partial);
-            failed.ExecutorName = nameof(TimelineActionExecutor);
-            failed.ExecutionResult = failed.Status.ToString();
-            failed.ExecutionMessage = failed.Message;
-            failed.ExceptionType = ex.GetType().FullName ?? string.Empty;
-            failed.ExceptionMessage = ex.Message;
-            failed.StackTrace = ex.StackTrace ?? string.Empty;
-            return failed;
-        }
-    }
-
-    private static ActionExecutionResult SeekSeconds(int directionSign, ActionExecutionContext context)
-    {
-        var seconds = Math.Max(0.1, context.Parameters.GetDouble("Seconds", 1));
-        if (!YmmInteropHelpers.TryGetTimelineFrameRate(out var fps) || fps <= 0)
-            fps = 60;
-
-        var frames = Math.Max(1, (int)Math.Round(seconds * fps, MidpointRounding.AwayFromZero));
-        var delta = frames * directionSign;
-
-        if (TryExecuteCommand(directionSign >= 0 ? "timeline.seek.plus-seconds" : "timeline.seek.minus-seconds", out var commandResult))
-            return commandResult;
-
-        try
-        {
-            if (delta >= 0)
-                KeyboardAction.PlusSeekFrame(delta);
-            else
-                KeyboardAction.MinusSeekFrame(Math.Abs(delta));
-
-            var success = ActionExecutionResult.Success($"Timeline seek executed: {seconds:0.###} second(s) => {delta} frame(s)", ActionImplementationKind.DirectApi);
-            success.ExecutorName = nameof(TimelineActionExecutor);
-            success.ExecutionResult = success.Status.ToString();
-            success.ExecutionMessage = success.Message;
-            return success;
-        }
-        catch (Exception ex)
-        {
-            PluginLogger.Warn("TimelineActionExecutor", $"Second seek failed: {seconds}; {ex.Message}");
-            var failed = ActionExecutionResult.Partial($"Timeline seek failed: {seconds:0.###} second(s); {ex.Message}", ActionImplementationKind.Partial);
-            failed.ExecutorName = nameof(TimelineActionExecutor);
-            failed.ExecutionResult = failed.Status.ToString();
-            failed.ExecutionMessage = failed.Message;
-            failed.ExceptionType = ex.GetType().FullName ?? string.Empty;
-            failed.ExceptionMessage = ex.Message;
-            failed.StackTrace = ex.StackTrace ?? string.Empty;
-            return failed;
-        }
     }
 
     private static ActionExecutionResult ExecuteCommandBased(string actionId)

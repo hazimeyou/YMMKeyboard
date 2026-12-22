@@ -31,7 +31,7 @@ namespace YMMKeyboardPlugin.Settings
         private const string FormalHidProductNameFilter = "";
         private const string LegacyFormalHidProductNameFilter = "YMMKeyboard RP2040";
         private const string FormalHidManufacturerFilter = "YMMKeyboard";
-        private const int DefaultRotarySensitivity = 2;
+        private const int DefaultRotarySensitivity = 1;
         private const string SettingsDirectoryName = "settings";
         private const string SettingsFileName = "YMMKeyboardSettings.json";
         private const int CurrentSettingsVersion = 2;
@@ -41,6 +41,22 @@ namespace YMMKeyboardPlugin.Settings
             WriteIndented = true,
         };
         public static Func<string> SettingsDirectoryPathResolver { get; set; } = ResolveSettingsDirectoryPath;
+        private bool loadFailed;
+        private bool preserveOriginal;
+        public bool NeedsMatrixReview { get; private set; }
+
+        public void ConfirmMatrixLayout()
+        {
+            if (!NeedsMatrixReview || loadFailed) return;
+            NeedsMatrixReview = false;
+            if (!SaveToPluginDirectory()) NeedsMatrixReview = true;
+        }
+
+        private static bool HasAssignments(Dictionary<string, Dictionary<string, ButtonConfig>> configs)
+            => configs.Values.Any(map => map.Values.Any(config =>
+                !string.IsNullOrWhiteSpace(config.ActionId) ||
+                (!string.IsNullOrWhiteSpace(config.ActionName) && config.ActionName != MappingConverter.NoneActionName)));
+
         private static bool hasShownLoadError;
         private static bool hasShownSaveError;
         private static bool runtimeLoggingEnabledCache;
@@ -121,7 +137,7 @@ namespace YMMKeyboardPlugin.Settings
             EnsureDeviceDefaults(uid);
             EnsureDeviceComboStore(uid);
 
-            if (added)
+            if (added && !NeedsMatrixReview && !preserveOriginal)
                 SaveToPluginDirectory();
         }
 
@@ -275,8 +291,8 @@ namespace YMMKeyboardPlugin.Settings
 
                 var json = File.ReadAllText(path);
                 var data = JsonSerializer.Deserialize<PersistedSettings>(json);
-                if (data is null)
-                    return;
+                if (data is null || data.SettingsVersion > CurrentSettingsVersion)
+                    throw new InvalidDataException("Unsupported settings file. Saving disabled.");
 
                 if (data.SettingsVersion <= 0)
                     data.SettingsVersion = 1;
@@ -295,12 +311,17 @@ namespace YMMKeyboardPlugin.Settings
                 UiComboButtonConfigs = data.UiComboButtonConfigs ?? new();
                 DeviceButtonConfigs = data.DeviceButtonConfigs ?? new();
                 DeviceComboButtonConfigs = data.DeviceComboButtonConfigs ?? new();
+                NeedsMatrixReview = !data.MatrixLayoutConfirmed &&
+                    (HasAssignments(DeviceButtonConfigs) || HasAssignments(DeviceComboButtonConfigs));
+                preserveOriginal = !data.MatrixLayoutConfirmed;
                 MigrateSettings(data.SettingsVersion);
+                loadFailed = false;
                 NormalizeSettings();
                 runtimeLoggingEnabledCache = RuntimeLoggingEnabled;
             }
             catch (Exception ex)
             {
+                loadFailed = true;
                 Debug.WriteLine($"[YMMKeyboardSettings] Load failed: {ex}");
                 PluginLogger.Error("YMMKeyboardSettings", "Load failed.", ex);
                 YMMKeyboardLogger.Exception("SettingsLoadFailed", ex);
@@ -312,8 +333,9 @@ namespace YMMKeyboardPlugin.Settings
             }
         }
 
-        private void SaveToPluginDirectory()
+        private bool SaveToPluginDirectory()
         {
+            if (loadFailed) return false;
             string? tempFilePath = null;
             string? backupFilePath = null;
 
@@ -333,6 +355,7 @@ namespace YMMKeyboardPlugin.Settings
                     data = new PersistedSettings
                     {
                         SettingsVersion = CurrentSettingsVersion,
+                        MatrixLayoutConfirmed = !NeedsMatrixReview,
                         PortName = PortName,
                         ConnectionMode = ConnectionMode,
                         HidVendorIdHex = HidVendorIdHex,
@@ -360,9 +383,12 @@ namespace YMMKeyboardPlugin.Settings
 
                     if (File.Exists(settingsFilePath))
                     {
-                        backupFilePath = settingsFilePath + ".bak";
-                        if (File.Exists(backupFilePath))
-                            File.Delete(backupFilePath);
+                        if (preserveOriginal)
+                        {
+                            File.Copy(settingsFilePath, settingsFilePath + $".pre-r1.{Guid.NewGuid():N}");
+                            preserveOriginal = false;
+                        }
+                        backupFilePath = settingsFilePath + $".bak.{Guid.NewGuid():N}";
 
                         File.Replace(tempFilePath, settingsFilePath, backupFilePath, ignoreMetadataErrors: true);
                     }
@@ -374,6 +400,7 @@ namespace YMMKeyboardPlugin.Settings
                     if (!string.IsNullOrWhiteSpace(backupFilePath) && File.Exists(backupFilePath))
                         File.Delete(backupFilePath);
                 }
+                return true;
             }
             catch (Exception ex)
             {
@@ -385,6 +412,7 @@ namespace YMMKeyboardPlugin.Settings
                     hasShownSaveError = true;
                     MessageBox.Show($"設定の保存に失敗しました。\n{ex.Message}", "キーボード設定");
                 }
+                return false;
             }
             finally
             {
@@ -495,6 +523,8 @@ namespace YMMKeyboardPlugin.Settings
 
         private static void NormalizeButtonConfig(ButtonConfig config)
         {
+            if (ActionCatalog.ParseCategory(config.ActionCategory) == ActionCategory.ToolBox)
+                return;
             config.ActionName = MappingConverter.NormalizeActionName(config.ActionName);
 
             if (string.Equals(config.ActionName, MappingConverter.NoneActionName, StringComparison.OrdinalIgnoreCase))
@@ -611,7 +641,8 @@ namespace YMMKeyboardPlugin.Settings
             public string? HidManufacturerFilter { get; set; }
             public List<string>? StartupPortNames { get; set; }
             public List<string>? KnownDeviceUids { get; set; }
-            public int RotarySensitivity { get; set; } = DefaultRotarySensitivity;
+            public bool MatrixLayoutConfirmed { get; set; }
+            public int RotarySensitivity { get; set; } = 2; // missing field in older files
             public bool RuntimeLoggingEnabled { get; set; }
             public Dictionary<string, ButtonConfig>? UiButtonConfigs { get; set; }
             public Dictionary<string, ButtonConfig>? UiComboButtonConfigs { get; set; }
@@ -625,7 +656,7 @@ namespace YMMKeyboardPlugin.Settings
                 return;
 
             PluginLogger.Info("YMMKeyboardSettings", $"Migrating settings from v{settingsVersion} to v{CurrentSettingsVersion}.");
-            SaveToPluginDirectory();
+            // Persist the upgraded schema only on an explicit save.
         }
     }
 }

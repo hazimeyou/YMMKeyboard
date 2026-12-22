@@ -80,6 +80,8 @@
                                Text="ロータリー入力を何回受け取ったら1回の操作として扱うかを指定します。値を大きくすると反応が鈍くなり、誤入力が減ります。"
                                TextWrapping="Wrap"/>
 
+                    <Button x:Name="ConfirmLayoutButton" Margin="0,8,0,0" Padding="4"
+                            Content="旧割り当てを確認して行列キーを有効化" Click="ConfirmLayout_OnClick"/>
                     <TextBlock x:Name="PortStatusTextBlock"
                                Margin="0,8,0,0"
                                Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"

@@ -246,9 +246,9 @@
                                                Style="{StaticResource MutedTextStyle}"
                                                Text="押し込みや回転入力も同じ画面で編集できます。"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                        <Button Style="{StaticResource KeyboardButtonStyle}" Tag="SW36" Click="SwitchButton_OnClick" Width="88"/>
-                                        <Button Style="{StaticResource KeyboardButtonStyle}" Tag="SW35" Click="SwitchButton_OnClick" Width="88"/>
                                         <Button Style="{StaticResource KeyboardButtonStyle}" Tag="SW37" Click="SwitchButton_OnClick" Width="88"/>
+                                        <Button Style="{StaticResource KeyboardButtonStyle}" Tag="SW35" Click="SwitchButton_OnClick" Width="88"/>
+                                        <Button Style="{StaticResource KeyboardButtonStyle}" Tag="SW36" Click="SwitchButton_OnClick" Width="88"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>

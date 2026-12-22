@@ -1,4 +1,5 @@
 using YMMKeyboardPlugin.Mapping;
+using YMMKeyboardPlugin.Integration.ToolBox;
 using YMMKeyboardPlugin.Models;
 
 namespace YMMKeyboardPlugin.Actions;
@@ -15,7 +16,14 @@ public static class ActionCatalog
     public static IReadOnlyList<ActionCategory> Categories { get; } = Enum.GetValues<ActionCategory>();
 
     public static IEnumerable<ActionDefinition> GetDefinitions(ActionCategory category)
-        => definitions.Where(def => def.Category == category);
+        => category == ActionCategory.ToolBox
+            ? ToolBoxBridge.ReadCatalog().Entries.Select(entry => new ActionDefinition
+            {
+                Category = category, Id = entry.Id,
+                DisplayName = $"{entry.Group} / {entry.DisplayName}",
+                Description = "割り当ての保存のみ。編集対象を保証できるまで実行は無効です。",
+            })
+            : definitions.Where(def => def.Category == category);
 
     public static ActionDefinition? Find(ActionCategory category, string? actionId)
     {
@@ -39,6 +47,14 @@ public static class ActionCatalog
     public static ActionDefinition? Resolve(YMMKeyboardPlugin.Settings.ButtonConfig config)
     {
         var category = ParseCategory(config.ActionCategory);
+        // Never match a missing provider command against a legacy display name.
+        if (category == ActionCategory.ToolBox)
+            return new ActionDefinition
+            {
+                Category = category, Id = config.ActionId ?? string.Empty,
+                DisplayName = string.IsNullOrWhiteSpace(config.ActionName) ? config.ActionId ?? "" : config.ActionName,
+                Description = "保存済み ToolBox 操作。実行は無効です。",
+            };
         var definition = Find(category, config.ActionId);
         if (definition is not null)
             return definition;
@@ -87,6 +103,7 @@ public static class ActionCatalog
             ActionCategory.Template => "テンプレート",
             ActionCategory.Diagnostics => "その他/診断",
             ActionCategory.Other => "その他",
+            ActionCategory.ToolBox => "ToolBox（割り当てのみ）",
             _ => category.ToString(),
         };
     }

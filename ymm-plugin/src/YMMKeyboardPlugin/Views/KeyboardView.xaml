@@ -97,9 +97,9 @@
                     <StackPanel>
                         <TextBlock Text="ロータリー" FontWeight="Bold" Margin="0,0,0,6"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,6">
-                            <Button Style="{StaticResource KeyButtonStyle}" Content="左回転" Tag="SW36" Width="56" Click="SwitchButton_OnClick"/>
+                            <Button Style="{StaticResource KeyButtonStyle}" Content="左回転" Tag="SW37" Width="56" Click="SwitchButton_OnClick"/>
                             <Button Style="{StaticResource KeyButtonStyle}" Content="押し込み" Tag="SW35" Width="56" Click="SwitchButton_OnClick"/>
-                            <Button Style="{StaticResource KeyButtonStyle}" Content="右回転" Tag="SW37" Width="56" Click="SwitchButton_OnClick"/>
+                            <Button Style="{StaticResource KeyButtonStyle}" Content="右回転" Tag="SW36" Width="56" Click="SwitchButton_OnClick"/>
                         </StackPanel>
                     </StackPanel>
                 </Border>

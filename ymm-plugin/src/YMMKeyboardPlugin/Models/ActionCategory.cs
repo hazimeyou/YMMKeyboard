@@ -9,4 +9,5 @@ public enum ActionCategory
     Template,
     Diagnostics,
     Other,
+    ToolBox,
 }

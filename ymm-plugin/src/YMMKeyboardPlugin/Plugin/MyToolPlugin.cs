@@ -23,29 +23,45 @@ using YMMKeyboardPlugin.Views;
 
 namespace YMMKeyboardPlugin.Plugin
 {
-    public class MyToolPlugin : IToolPlugin
+    public sealed class MyToolPlugin : IToolPlugin, IDisposable
     {
         public string Name => "キーボードプラグイン";
         public Type ViewModelType => typeof(KeyboardAction);
         public Type ViewType => typeof(KeyboardView);
 
         private Keymacro? keymacro;
+        private bool disposed;
 
         public MyToolPlugin()
+            : this(CreateKeymacro())
+        {
+        }
+
+        private static Keymacro CreateKeymacro()
+        {
+            // Keymacro logs its construction, so reset before creating it.
+            PluginLogger.ResetOnStartup();
+            return new Keymacro();
+        }
+
+        internal MyToolPlugin(Keymacro keymacro)
         {
             try
             {
-                PluginLogger.ResetOnStartup();
-                PluginLogger.Info("MyToolPlugin", "Startup log reset complete.");
+                PluginLogger.Info("MyToolPlugin", "Starting keyboard input.");
                 Debug.WriteLine("[MyToolPlugin] Constructor START");
-                keymacro = new Keymacro();
+                this.keymacro = keymacro;
                 keymacro.Initialize();
+                if (System.Windows.Application.Current is { } app)
+                    app.Dispatcher.ShutdownStarted += OnShutdown;
                 YMMKeyboardLogger.PluginLoaded();
                 PluginLogger.Info("MyToolPlugin", "Constructor END");
                 Debug.WriteLine("[MyToolPlugin] Constructor END");
             }
             catch (Exception ex)
             {
+                keymacro.Dispose();
+                this.keymacro = null;
                 PluginLogger.Error("MyToolPlugin", "Constructor Exception", ex);
                 YMMKeyboardLogger.Error("Exception", "MyToolPlugin constructor failed.", ex);
                 Debug.WriteLine($"[MyToolPlugin] Constructor Exception: {ex}");
@@ -53,8 +69,20 @@ namespace YMMKeyboardPlugin.Plugin
             }
         }
 
-        /*
-        // 旧実装では null 警告対策のため _keymacro を使用していた。
-        */
+        private void OnShutdown(object? sender, EventArgs e) => Dispose();
+
+        public void Dispose()
+        {
+            if (disposed)
+                return;
+
+            disposed = true;
+            if (System.Windows.Application.Current is { } app)
+                app.Dispatcher.ShutdownStarted -= OnShutdown;
+            PluginLogger.Info(nameof(MyToolPlugin), "Dispose started.");
+            keymacro?.Dispose();
+            keymacro = null;
+            PluginLogger.Info(nameof(MyToolPlugin), "Dispose completed.");
+        }
     }
 }

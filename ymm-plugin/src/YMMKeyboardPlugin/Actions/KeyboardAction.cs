@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using YMMKeyboardPlugin.Logging;
+using YMMKeyboardPlugin.Models;
 using YukkuriMovieMaker.Plugin;
 using YukkuriMovieMaker.Project;
 
@@ -14,6 +15,8 @@ namespace YMMKeyboardPlugin.Actions
         private static readonly bool verboseSeekLog =
             string.Equals(Environment.GetEnvironmentVariable("YMMK_VERBOSE_SEEK"), "1", StringComparison.Ordinal);
 
+        private static long generation;
+        internal static long Generation => Interlocked.Read(ref generation);
         public static Timeline? TimelineInstance { get; private set; }
         private static readonly object seekCacheLock = new();
         private static object? cachedSeekCommand;
@@ -29,7 +32,19 @@ namespace YMMKeyboardPlugin.Actions
 
         public static void SyncTimelineToolInfo(TimelineToolInfo info)
         {
-            TimelineInstance = info.Timeline;
+            if (!ReferenceEquals(TimelineInstance, info.Timeline))
+            {
+                TimelineInstance = info.Timeline;
+                Interlocked.Increment(ref generation);
+                lock (seekCacheLock)
+                {
+                    // Command objects can be bound to the previous project/window.
+                    // Retaining them makes later HID seeks target stale state.
+                    cachedSeekCommand = null;
+                    cachedSeekInvokeMethod = null;
+                    cachedWindowSeekCommand = null;
+                }
+            }
         }
 
         public static void PlusSeekFrame(int frames)
@@ -54,44 +69,71 @@ namespace YMMKeyboardPlugin.Actions
 
         private static void SeekByFrames(int frames)
         {
-            if (frames == 0)
-                return;
-
-            void SeekCore()
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null || dispatcher.HasShutdownStarted) return;
+            var expected = Generation;
+            dispatcher.Invoke(() =>
             {
-                if (TryInvokeSeekCommand(frames))
-                    return;
-
-                var timeline = TimelineInstance;
-                if (timeline is not null)
-                    timeline.CurrentFrame += frames;
-            }
-
-            if (Application.Current?.Dispatcher is { } dispatcher)
-                dispatcher.Invoke(SeekCore);
-            else
-                SeekCore();
+                if (expected == Generation && TimelineInstance is { } timeline)
+                    SeekTimeline(timeline, frames);
+            });
         }
 
+        internal static ActionExecutionResult SeekTimeline(Timeline timeline, int delta)
+        {
+            var expected = Generation;
+            return ApplySeek(timeline.Length, delta, () => timeline.CurrentFrame,
+                value => timeline.CurrentFrame = value,
+                () => expected == Generation && ReferenceEquals(timeline, TimelineInstance));
+        }
+
+        internal static ActionExecutionResult ApplySeek(int length, int delta, Func<int> read,
+            Action<int> write, Func<bool> sameTarget)
+        {
+            if (length <= 0 || !sameTarget()) return ActionExecutionResult.Skipped("No timeline");
+            var before = read();
+            int target = (int)Math.Clamp((long)before + delta, 0, length - 1L);
+            if (!sameTarget()) return ActionExecutionResult.Skipped("Timeline changed");
+            // A routed frame command can move a selected item. Never retry an uncertain write.
+            if (target != before) write(target);
+            if (!sameTarget()) return ActionExecutionResult.Failed("Timeline changed during seek");
+            var after = read();
+            var message = $"Seek before={before} delta={delta} target={target} actual={after} preview=unverified";
+            var result = after == target && sameTarget()
+                ? ActionExecutionResult.Success(message)
+                : ActionExecutionResult.Failed(message);
+            result.BeforeValue = before.ToString();
+            result.AfterValue = after.ToString();
+            result.ResolvedPropertyName = "CurrentFrame";
+            return result;
+        }
+
+        // Legacy command helpers retained for comparison only, never as an automatic retry.
         private static bool TryInvokeSeekCommand(int frameDelta)
         {
             try
             {
-                if (TryInvokeSeekByWindowCommand(frameDelta))
-                    return true;
-
+                // Prefer YMM4's seek command object.  The window routed command
+                // depends on keyboard focus and can be delivered to a selected
+                // item, which moves the item instead of seeking the timeline.
                 var seek = ResolveSeekCommandAndMethod();
-                if (seek is null)
-                    return false;
+                if (seek is not null)
+                {
+                    var args = CreateSeekArguments(seek.Value.InvokeMethod, frameDelta);
+                    if (args is not null)
+                    {
+                        seek.Value.InvokeMethod.Invoke(seek.Value.Command, args);
+                        if (verboseSeekLog)
+                            PluginLogger.Info("KeyboardAction", $"Reflection seek executed. delta={frameDelta}");
+                        return true;
+                    }
+                }
 
-                var args = CreateSeekArguments(seek.Value.InvokeMethod, frameDelta);
-                if (args is null)
-                    return false;
-
-                seek.Value.InvokeMethod.Invoke(seek.Value.Command, args);
-                if (verboseSeekLog)
-                    PluginLogger.Info("KeyboardAction", $"Reflection seek executed. delta={frameDelta}");
-                return true;
+                // Do not fall back to a routed window command here.  Its target
+                // is focus-dependent and may be the selected timeline item,
+                // which turns a seek into an item move.  The caller has a safe
+                // CurrentFrame fallback below.
+                return false;
             }
             catch (Exception ex)
             {
@@ -104,6 +146,16 @@ namespace YMMKeyboardPlugin.Actions
 
         private static bool TryInvokeSeekByWindowCommand(int frameDelta)
         {
+            var mainWindow = Application.Current?.MainWindow;
+            if (mainWindow is not null && !mainWindow.IsActive)
+            {
+                // RoutedCommand fallback uses the active window as its command
+                // target.  Restore YMM4 focus when the user currently has a
+                // different window selected.
+                mainWindow.Activate();
+                mainWindow.Focus();
+            }
+
             var cmd = ResolveWindowSeekCommand();
             if (cmd is null)
                 return false;

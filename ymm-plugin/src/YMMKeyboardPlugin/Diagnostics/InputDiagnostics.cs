@@ -36,7 +36,7 @@ public static class InputDiagnostics
                 InputId = input.InputId,
             });
             LogRuntime("InputReceived", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; raw={input.RawInput}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -58,7 +58,7 @@ public static class InputDiagnostics
                 RejectReason = rejectReason,
             });
             LogRuntime("InputFiltered", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; filter={filterName}; accepted={accepted}; reason={rejectReason}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -79,7 +79,7 @@ public static class InputDiagnostics
                 MappingSource = mappingSource,
             });
             LogRuntime("InputMapped", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; action={mappedAction}; source={mappingSource}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -101,7 +101,7 @@ public static class InputDiagnostics
                 ResolutionResult = resolutionResult,
             });
             LogRuntime("MacroResolved", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; macro={macroName}; steps={stepCount}; result={resolutionResult}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -123,7 +123,7 @@ public static class InputDiagnostics
                 PayloadSummary = payloadSummary,
             });
             LogRuntime("DispatchPrepared", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; dispatch={dispatchType}; target={target}; payload={payloadSummary}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -146,7 +146,7 @@ public static class InputDiagnostics
                 Result = result,
             });
             LogRuntime("DispatchSkipped", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; dispatch={dispatchType}; target={target}; payload={payloadSummary}; result={result}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -170,7 +170,7 @@ public static class InputDiagnostics
                 Result = result,
             });
             LogRuntime("DispatchExecuted", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; dispatch={dispatchType}; target={target}; payload={payloadSummary}; result={result}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -196,7 +196,7 @@ public static class InputDiagnostics
                 ExceptionMessage = ex.Message,
             });
             YMMKeyboardLogger.Error("DispatchFailed", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; dispatch={dispatchType}; target={target}; payload={payloadSummary}; result={result}", ex);
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -217,7 +217,7 @@ public static class InputDiagnostics
                 MappingSource = $"direction={direction}; count={count}; threshold={threshold}",
             });
             LogRuntime("RotaryAccumulated", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; switch={switchName}; direction={direction}; count={count}; threshold={threshold}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -240,7 +240,7 @@ public static class InputDiagnostics
                 MappingSource = $"direction={direction}; count={count}; threshold={threshold}",
             });
             LogRuntime("RotaryFiltered", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; switch={switchName}; direction={direction}; count={count}; threshold={threshold}; reason={reason}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -263,7 +263,7 @@ public static class InputDiagnostics
                 Result = "dispatched",
             });
             LogRuntime("RotaryDispatched", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; switch={switchName}; direction={direction}; count={count}; threshold={threshold}; payload={payloadSummary}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
     }
 
@@ -285,30 +285,46 @@ public static class InputDiagnostics
                 Accepted = false,
             });
             LogRuntime("RotaryIgnoredRelease", $"transport={input.TransportType}; source={input.SourceDevice}; inputId={input.InputId}; switch={switchName}; direction={direction}");
-            FlushLocked();
+            ScheduleFlushLocked();
         }
+    }
+
+    private const int MaxEvents = 1024;
+    private static readonly object writerLock = new();
+    private static readonly System.Threading.Timer flushTimer = new(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
+    private static bool dirty;
+
+    private static void ScheduleFlushLocked()
+    {
+        if (session!.Events.Count > MaxEvents)
+        {
+            session.Events.RemoveRange(0, MaxEvents / 4);
+            session.EvictedEventCount += MaxEvents / 4;
+        }
+        if (dirty) return;
+        dirty = true;
+        flushTimer.Change(500, Timeout.Infinite);
     }
 
     public static void Flush()
     {
-        lock (sync)
+        lock (writerLock)
         {
-            EnsureSession();
-            FlushLocked();
+            InputDiagnosticReport report;
+            lock (sync)
+            {
+                if (!dirty || session is null) return;
+                dirty = false;
+                flushTimer.Change(Timeout.Infinite, Timeout.Infinite);
+                report = session.ToReport();
+            }
+            InputDiagnosticWriter.Write(report);
         }
     }
 
     private static void EnsureSession()
     {
         session ??= new InputDiagnosticSession("runtime");
-    }
-
-    private static void FlushLocked()
-    {
-        if (session is null)
-            return;
-
-        InputDiagnosticWriter.Write(session.ToReport());
     }
 
     private static void LogRuntime(string eventName, string message)
@@ -322,6 +338,7 @@ public static class InputDiagnostics
     private sealed class InputDiagnosticSession
     {
         private readonly string source;
+        public long EvictedEventCount { get; set; }
         public List<InputDiagnosticEvent> Events { get; } = [];
 
         public InputDiagnosticSession(string source)
@@ -343,6 +360,7 @@ public static class InputDiagnostics
                 MachineName = Environment.MachineName,
                 OsVersion = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
                 Source = source,
+                EvictedEventCount = EvictedEventCount,
                 Events = events,
                 Summary = new InputDiagnosticSummary
                 {

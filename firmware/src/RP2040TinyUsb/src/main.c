@@ -5,10 +5,11 @@
 #include "tusb.h"
 #include "bsp/board.h"
 #include "usb_descriptors.h"
+#include "input_fifo.h"
 
 #define FW_ID "YMMKeyboard-RP2040-TinyUSB"
-#define FW_VERSION "rotary-detent-quality-rc2"
-#define FW_FEATURES "FW_INFO,HID_STATUS,ROTARY_DECODE,ROTARY_STEP,ROTARY_DETENT_QUALITY,ROTARY_HID"
+#define FW_VERSION "r1-fifo"
+#define FW_FEATURES "FW_INFO,HID_STATUS,ROTARY_DECODE,ROTARY_STEP,ROTARY_DETENT_QUALITY,ROTARY_HID,YMMK_RESET"
 #define FW_BUILD_TIME __DATE__ " " __TIME__
 #define MATRIX_COL_COUNT 7
 #define MATRIX_ROW_COUNT 6
@@ -16,7 +17,8 @@
 #define MATRIX_DIAG_INTERVAL_US 500000
 #define MATRIX_FORMAL_REPORT_LENGTH 63u
 #define ROTARY_DETENT_THRESHOLD 2
-#define ROTARY_IMMEDIATE_MODE 0
+static hid_fifo g_hid;
+static bool g_rebaseline[MATRIX_ROW_COUNT];
 
 static const uint MATRIX_COL_PINS[MATRIX_COL_COUNT] = {2, 8, 7, 6, 5, 4, 3};
 static const uint MATRIX_ROW_PINS[MATRIX_ROW_COUNT] = {28, 27, 26, 15, 14, 29};
@@ -64,7 +66,7 @@ static uint g_rev_scan_row = 0;
 static bool g_rotary_initialized = false;
 static uint8_t g_rotary_last_state = 0;
 static int8_t g_rotary_accumulator = 0;
-static int8_t g_rotary_direction_accumulator = 0;
+
 static absolute_time_t g_rotary_last_diag;
 static uint32_t g_rotary_edge_count = 0;
 static uint32_t g_rotary_step_cw_count = 0;
@@ -406,7 +408,7 @@ static void write_rotary_click_analysis(const char *direction, uint32_t edge_cou
   write_cdc_line(line);
 }
 
-static bool send_hid_report(const char *label, const char *payload_text, uint16_t payload_length, bool pressed);
+static uint32_t now_ms(void) { return to_ms_since_boot(get_absolute_time()); }
 
 static void write_rotary_diag(void)
 {
@@ -427,7 +429,7 @@ static void init_rotary_input(void)
 
   g_rotary_last_state = (uint8_t)(((gpio_get(ROTARY_A_PIN) ? 1u : 0u) << 1) | (gpio_get(ROTARY_B_PIN) ? 1u : 0u));
   g_rotary_accumulator = 0;
-  g_rotary_direction_accumulator = 0;
+
   g_rotary_edges_since_step = 0;
   g_rotary_deltas_since_step = 0;
   g_rotary_initialized = true;
@@ -436,45 +438,17 @@ static void init_rotary_input(void)
   write_rotary_config();
 }
 
-static int8_t rotary_transition_delta(uint8_t prev_state, uint8_t curr_state)
+static void emit_rotary_tap(const char *mapped, const char *direction, int8_t delta)
 {
-  static const int8_t delta_table[16] = {
-    0, -1, 1, 0,
-    1, 0, 0, -1,
-    -1, 0, 0, 1,
-    0, 1, -1, 0
-  };
-
-  return delta_table[((prev_state & 0x03u) << 2) | (curr_state & 0x03u)];
-}
-
-static void emit_rotary_tap(const char *mapped, const char *direction, bool immediate, int8_t delta, int8_t accum_before)
-{
-  write_rotary_step(direction, mapped, immediate, delta, accum_before);
-
-  char press_payload[63] = {0};
-  char release_payload[63] = {0};
-  snprintf(press_payload, sizeof(press_payload), "%s:P", mapped);
-  snprintf(release_payload, sizeof(release_payload), "%s:R", mapped);
-
-  bool press_sent = send_hid_report(mapped, press_payload, MATRIX_FORMAL_REPORT_LENGTH, true);
+  char press[16], release[16];
+  snprintf(press, sizeof(press), "%s:P", mapped);
+  snprintf(release, sizeof(release), "%s:R", mapped);
+  bool queued = hid_push(&g_hid, now_ms(), press, release);
+  if (tud_cdc_connected())
   {
-    char line[160];
-    snprintf(line, sizeof(line),
-             "ROTARY_STEP_RESULT mapped=%s payload=%s sent=%s",
-             mapped,
-             press_payload,
-             press_sent ? "true" : "false");
-    write_cdc_line(line);
-  }
-  bool release_sent = send_hid_report(mapped, release_payload, MATRIX_FORMAL_REPORT_LENGTH, false);
-  {
-    char line[160];
-    snprintf(line, sizeof(line),
-             "ROTARY_STEP_RESULT mapped=%s payload=%s sent=%s",
-             mapped,
-             release_payload,
-             release_sent ? "true" : "false");
+    write_rotary_step(direction, mapped, false, delta, delta * ROTARY_DETENT_THRESHOLD);
+    char line[96];
+    snprintf(line, sizeof(line), "ROTARY_STEP_RESULT mapped=%s queued=%u", mapped, queued ? 1u : 0u);
     write_cdc_line(line);
   }
 }
@@ -495,66 +469,23 @@ static void poll_rotary_input(void)
   g_rotary_last_state = curr_state;
   g_rotary_edge_count++;
   g_rotary_edges_since_step++;
-  write_rotary_edge(prev_state, curr_state);
-
-  int8_t delta = rotary_transition_delta(prev_state, curr_state);
-  write_rotary_decode(prev_state, curr_state, delta, g_rotary_accumulator);
-  if (delta == 0)
+  int8_t step = rotary_decode(&g_rotary_accumulator, prev_state, curr_state);
+  if (tud_cdc_connected())
   {
+    write_rotary_edge(prev_state, curr_state);
+    write_rotary_decode(prev_state, curr_state, step ? step : g_rotary_accumulator, g_rotary_accumulator);
+  }
+  if ((prev_state ^ curr_state) == 3)
     g_rotary_invalid_transition_count++;
-    g_rotary_accumulator = 0;
-    return;
-  }
-
-  g_rotary_deltas_since_step++;
-  if (g_rotary_direction_accumulator != 0 && ((g_rotary_direction_accumulator > 0 && delta < 0) || (g_rotary_direction_accumulator < 0 && delta > 0)))
-  {
-    g_rotary_direction_accumulator = 0;
-    g_rotary_accumulator = 0;
-  }
-
-  g_rotary_direction_accumulator += delta;
-  g_rotary_accumulator += delta;
-  if (ROTARY_IMMEDIATE_MODE)
-  {
-    if (delta > 0)
-    {
-      g_rotary_step_cw_count++;
-      int8_t accum_before = g_rotary_accumulator;
-      g_rotary_accumulator = 0;
-      emit_rotary_tap("SW36", "CW", true, delta, accum_before);
-    }
-    else
-    {
-      g_rotary_step_ccw_count++;
-      int8_t accum_before = g_rotary_accumulator;
-      g_rotary_accumulator = 0;
-      emit_rotary_tap("SW37", "CCW", true, delta, accum_before);
-    }
-    return;
-  }
-  if (g_rotary_accumulator >= ROTARY_DETENT_THRESHOLD)
-  {
-    g_rotary_step_cw_count++;
-    int8_t accum_before = g_rotary_accumulator;
-    g_rotary_accumulator = 0;
-    g_rotary_direction_accumulator = 0;
-    write_rotary_click_analysis("CW", g_rotary_edges_since_step, g_rotary_deltas_since_step);
-    g_rotary_edges_since_step = 0;
-    g_rotary_deltas_since_step = 0;
-    emit_rotary_tap("SW36", "CW", false, delta, accum_before);
-  }
-  else if (g_rotary_accumulator <= -ROTARY_DETENT_THRESHOLD)
-  {
-    g_rotary_step_ccw_count++;
-    int8_t accum_before = g_rotary_accumulator;
-    g_rotary_accumulator = 0;
-    g_rotary_direction_accumulator = 0;
-    write_rotary_click_analysis("CCW", g_rotary_edges_since_step, g_rotary_deltas_since_step);
-    g_rotary_edges_since_step = 0;
-    g_rotary_deltas_since_step = 0;
-    emit_rotary_tap("SW37", "CCW", false, delta, accum_before);
-  }
+  else
+    g_rotary_deltas_since_step++;
+  if (!step) return;
+  if (step > 0) g_rotary_step_cw_count++;
+  else g_rotary_step_ccw_count++;
+  if (tud_cdc_connected())
+    write_rotary_click_analysis(step > 0 ? "CW" : "CCW", g_rotary_edges_since_step, g_rotary_deltas_since_step);
+  emit_rotary_tap(step > 0 ? "SW36" : "SW37", step > 0 ? "CW" : "CCW", step);
+  g_rotary_edges_since_step = g_rotary_deltas_since_step = 0;
 }
 
 static void write_matrix_edge(uint row, uint col, bool pressed)
@@ -574,7 +505,7 @@ static void write_matrix_key(uint row, uint col, const char *key_id, bool presse
 {
   char line[128];
   snprintf(line, sizeof(line),
-           "MATRIX_KEY row=%u col=%u keyId=%s state=%c sent=%s",
+           "MATRIX_KEY row=%u col=%u keyId=%s state=%c queued=%s",
            (unsigned)row,
            (unsigned)col,
            key_id,
@@ -650,56 +581,35 @@ static void init_matrix_reverse_input(void)
   g_matrix_initialized = true;
 }
 
-static bool send_hid_report(const char *label, const char *payload_text, uint16_t payload_length, bool pressed)
+static bool submit_hid(const char *payload)
 {
-  g_hid_send_attempt_count++;
-  bool hid_ready = tud_hid_ready();
-  bool send_result = false;
-  size_t payload_string_length = strnlen(payload_text, payload_length);
+  ++g_hid_send_attempt_count;
+  ++g_hid_ready_true_count;
+  ++g_hid_report_call_count;
+  g_hid_last_send_result = tud_hid_report(REPORT_ID_VENDOR, payload, HID_BYTES);
+  if (g_hid_last_send_result) ++g_hid_report_success_count;
+  else ++g_hid_report_fail_count;
+  if (tud_cdc_connected())
+    write_hid_diag(payload, strchr(payload, 'P') != NULL, true, HID_BYTES, REPORT_ID_VENDOR, g_hid_last_send_result);
+  return g_hid_last_send_result;
+}
 
-  if (hid_ready)
-  {
-    g_hid_ready_true_count++;
-    uint8_t report[63] = {0};
-    size_t copy_len = payload_length;
-    if (copy_len > sizeof(report))
-      copy_len = sizeof(report);
-    memcpy(report, payload_text, copy_len);
+static void start_session(bool online)
+{
+  hid_session(&g_hid, online);
+  for (unsigned row = 0; row < MATRIX_ROW_COUNT; ++row)
+    g_rebaseline[row] = true;
+  g_rotary_accumulator = 0;
+  g_rotary_last_state = (gpio_get(ROTARY_A_PIN) << 1) | gpio_get(ROTARY_B_PIN);
+}
 
-    g_hid_report_call_count++;
-    send_result = tud_hid_report(REPORT_ID_VENDOR, report, (uint16_t)copy_len);
-    if (send_result)
-    {
-      g_hid_report_success_count++;
-    }
-    else
-    {
-      g_hid_report_fail_count++;
-    }
-  }
-  else
-  {
-    g_hid_ready_false_count++;
-    g_hid_report_fail_count++;
-  }
-
-  g_hid_last_send_result = send_result;
-
-  char diag_line[160];
-  snprintf(diag_line, sizeof(diag_line),
-           "HID_DIAG:button=%s pressed=%s mounted=%s suspended=%s hidReady=%s stringLength=%u reportLength=%u reportId=%u sendResult=%s",
-           label,
-           pressed ? "true" : "false",
-           g_usb_mounted ? "true" : "false",
-           g_usb_suspended ? "true" : "false",
-           hid_ready ? "true" : "false",
-           (unsigned)payload_string_length,
-           (unsigned)payload_length,
-           (unsigned)REPORT_ID_VENDOR,
-           send_result ? "true" : "false");
-  write_cdc_line(diag_line);
-
-  return send_result;
+// A partially completed transfer has unknown delivery. Do not replay a press.
+void tud_hid_report_failed_cb(uint8_t instance, hid_report_type_t type,
+                              const uint8_t *report, uint16_t transferred)
+{
+  (void)instance; (void)report; (void)transferred;
+  if (type == HID_REPORT_TYPE_INPUT)
+    start_session(g_usb_mounted && !g_usb_suspended);
 }
 
 static void poll_matrix_reverse_input(void)
@@ -722,6 +632,12 @@ static void poll_matrix_reverse_input(void)
   {
     uint8_t raw_level = gpio_get(MATRIX_COL_PINS[col]) ? 1u : 0u;
     col_values[col] = raw_level;
+    if (g_rebaseline[row])
+    {
+      g_rev_last_raw[row][col] = g_rev_stable[row][col] = raw_level;
+      g_rev_last_change[row][col] = now;
+      continue;
+    }
     bool last_raw = g_rev_last_raw[row][col];
 
     if (raw_level != last_raw)
@@ -746,12 +662,12 @@ static void poll_matrix_reverse_input(void)
       char payload[63] = {0};
       snprintf(payload, sizeof(payload), "%s:%c", key_id, pressed ? 'P' : 'R');
       size_t payload_len = strnlen(payload, sizeof(payload));
-      sent = send_hid_report(key_id, payload, MATRIX_FORMAL_REPORT_LENGTH, pressed);
+      sent = hid_push(&g_hid, now_ms(), payload, NULL);
 
       {
         char line[220];
         snprintf(line, sizeof(line),
-                 "MATRIX_HID_FORMAL row=%u col=%u keyId=%s state=%c payload=%s stringLength=%u reportLength=%u sent=%s payloadCount=%lu",
+                 "MATRIX_HID_FORMAL row=%u col=%u keyId=%s state=%c payload=%s stringLength=%u reportLength=%u queued=%s payloadCount=%lu",
                  (unsigned)row,
                  (unsigned)col,
                  key_id,
@@ -767,7 +683,7 @@ static void poll_matrix_reverse_input(void)
       {
         char line[160];
         snprintf(line, sizeof(line),
-                 "MATRIX_KEY row=%u col=%u keyId=%s state=%c sent=%s",
+                 "MATRIX_KEY row=%u col=%u keyId=%s state=%c queued=%s",
                  (unsigned)row,
                  (unsigned)col,
                  key_id,
@@ -778,7 +694,8 @@ static void poll_matrix_reverse_input(void)
     }
   }
 
-  write_rev_scan_frame(row, col_values);
+  g_rebaseline[row] = false;
+  if (tud_cdc_connected()) write_rev_scan_frame(row, col_values);
 }
 
 static void write_hid_test_result(bool send_result)
@@ -876,7 +793,7 @@ static void poll_matrix_input(void)
       snprintf(key_id, sizeof(key_id), "K_%u_%u", (unsigned)row, (unsigned)col);
       char payload[63] = {0};
       snprintf(payload, sizeof(payload), "%s:%c", key_id, raw_pressed ? 'P' : 'R');
-      bool sent = send_hid_report(key_id, payload, MATRIX_FORMAL_REPORT_LENGTH, raw_pressed);
+      bool sent = hid_push(&g_hid, now_ms(), payload, NULL);
       write_matrix_key(row, col, key_id, raw_pressed, sent);
     }
   }
@@ -887,6 +804,7 @@ void tud_mount_cb(void)
 {
   g_usb_mounted = true;
   g_usb_suspended = false;
+  start_session(true);
   g_mount_count++;
   enqueue_usb_event("mount");
 }
@@ -895,6 +813,7 @@ void tud_umount_cb(void)
 {
   g_usb_mounted = false;
   g_usb_suspended = false;
+  start_session(false);
   g_unmount_count++;
   enqueue_usb_event("unmount");
 }
@@ -903,6 +822,7 @@ void tud_suspend_cb(bool remote_wakeup_en)
 {
   (void)remote_wakeup_en;
   g_usb_suspended = true;
+  start_session(false);
   g_suspend_count++;
   enqueue_usb_event(remote_wakeup_en ? "suspend remoteWakeup=true" : "suspend remoteWakeup=false");
 }
@@ -910,6 +830,7 @@ void tud_suspend_cb(bool remote_wakeup_en)
 void tud_resume_cb(void)
 {
   g_usb_suspended = false;
+  start_session(true);
   g_resume_count++;
   enqueue_usb_event("resume");
 }
@@ -928,10 +849,19 @@ int main(void)
   while (true)
   {
     tud_task();
+    if (g_hid.online && !tud_mounted()) start_session(false);
+    bool ready = tud_hid_ready();
+    if (!ready && g_hid.count) ++g_hid_ready_false_count;
+    hid_pump(&g_hid, now_ms(), ready, submit_hid);
     flush_usb_events_if_ready();
 
     emit_fw_info_if_ready();
-    poll_matrix_reverse_input();
+    static absolute_time_t last_scan;
+    if (absolute_time_diff_us(last_scan, get_absolute_time()) >= 1000)
+    {
+      last_scan = get_absolute_time();
+      poll_matrix_reverse_input();
+    }
     poll_rotary_input();
 
     if (absolute_time_diff_us(g_matrix_last_diag, get_absolute_time()) >= MATRIX_DIAG_INTERVAL_US)
@@ -953,6 +883,9 @@ int main(void)
       last_status = get_absolute_time();
       write_hid_status("poll");
       write_hid_status_short();
+      char queue_status[96];
+      snprintf(queue_status, sizeof(queue_status), "HID_FIFO pending=%u discarded=%lu", g_hid.count, (unsigned long)g_hid.discarded);
+      write_cdc_line(queue_status);
     }
 
     if (g_rotary_initialized &&
@@ -962,6 +895,6 @@ int main(void)
       write_rotary_diag();
     }
 
-    sleep_ms(1);
+    sleep_us(100);
   }
 }

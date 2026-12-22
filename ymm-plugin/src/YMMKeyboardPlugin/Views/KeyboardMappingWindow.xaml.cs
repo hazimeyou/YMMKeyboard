@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,13 +59,21 @@ namespace YMMKeyboardPlugin.Views
         private void LoadActionsForCategory(ActionCategory category, ActionDefinition? preferred = null)
         {
             actionOptions.Clear();
+            if (category == ActionCategory.ToolBox)
+                StatusTextBlock.Text = "ToolBox は一覧と割り当てのみ対応。編集操作は実行されません。";
 
             foreach (var definition in ActionCatalog.GetDefinitions(category))
                 actionOptions.Add(definition);
 
-            selectedActionDefinition = preferred;
-            if (selectedActionDefinition is null || !actionOptions.Contains(selectedActionDefinition))
-                selectedActionDefinition = actionOptions.FirstOrDefault();
+            if (preferred is not null && !actionOptions.Any(option =>
+                    string.Equals(option.Id, preferred.Id, StringComparison.Ordinal)))
+            {
+                actionOptions.Add(preferred);
+            }
+
+            selectedActionDefinition = preferred is null
+                ? null
+                : actionOptions.FirstOrDefault(option => string.Equals(option.Id, preferred.Id, StringComparison.Ordinal));
 
             ActionComboBox.SelectedItem = selectedActionDefinition;
         }
@@ -154,6 +161,7 @@ namespace YMMKeyboardPlugin.Views
         {
             if (isUpdatingSelection)
                 return;
+            if (GetSelectedDefinition() is null) return;
 
             if (IsComboMode)
             {
@@ -227,9 +235,7 @@ namespace YMMKeyboardPlugin.Views
             }
 
             SelectedSwitchTextBlock.Text = selectedAssignment.SwitchName;
-            var category = ActionCatalog.ParseCategory(selectedAssignment.SelectedActionCategory);
-            var definition = ActionCatalog.Find(category, selectedAssignment.SelectedActionId)
-                ?? ActionCatalog.FindByLegacyName(selectedAssignment.SelectedActionName);
+            var definition = ResolveDefinition(CreateAssignmentConfig(selectedAssignment));
             if (definition is not null)
             {
                 LoadActionsForCategory(definition.Category, definition);
@@ -363,7 +369,7 @@ namespace YMMKeyboardPlugin.Views
             var panel = new StackPanel();
             panel.Children.Add(new TextBlock
             {
-                Text = switchName,
+                Text = switchName switch { "SW36" => "SW36 右", "SW37" => "SW37 左", _ => switchName },
                 FontFamily = new FontFamily("Consolas"),
                 FontSize = 12,
                 FontWeight = FontWeights.Bold,
@@ -420,8 +426,6 @@ namespace YMMKeyboardPlugin.Views
 
         private void OpenScope_OnClick(object sender, RoutedEventArgs e)
         {
-            SaveCurrentSelection();
-
             var scope = ScopeComboBox.Text?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(scope))
             {
@@ -450,8 +454,6 @@ namespace YMMKeyboardPlugin.Views
 
         private void ComboModeCheckBox_OnChanged(object sender, RoutedEventArgs e)
         {
-            SaveCurrentSelection();
-
             if (IsComboMode)
             {
                 selectedCombination.Clear();
@@ -549,34 +551,36 @@ namespace YMMKeyboardPlugin.Views
 
         private void TestSelectedButton_OnClick(object sender, RoutedEventArgs e)
         {
-            SaveCurrentSelection();
-
             if (IsComboMode)
             {
                 if (selectedCombination.Count < 2)
                     return;
 
-                MappingConverter.ExecuteAction(
-                    GetSelectedDefinition()?.DisplayName ?? MappingConverter.NoneActionName,
-                    GetEditedParameter(),
+                var result = MappingConverter.ExecuteConfiguredAction(
+                    CreateConfigFromEditor(),
                     SwitchLayout.NormalizeCombination(selectedCombination),
                     currentScope);
+                ShowTestExecutionResult(result);
                 return;
             }
 
             if (selectedAssignment is null)
                 return;
 
-            MappingConverter.ExecuteAction(
-                GetSelectedDefinition()?.DisplayName ?? MappingConverter.NoneActionName,
-                GetEditedParameter(),
+            var singleResult = MappingConverter.ExecuteConfiguredAction(
+                CreateConfigFromEditor(),
                 selectedAssignment.SwitchName,
                 currentScope);
+            ShowTestExecutionResult(singleResult);
+        }
+
+        private void ShowTestExecutionResult(ActionExecutionResult result)
+        {
+            StatusTextBlock.Text = $"テスト実行: {result.Status} - {result.Message}";
         }
 
         private void CloseButton_OnClick(object sender, RoutedEventArgs e)
         {
-            SaveCurrentSelection();
             Close();
         }
 
@@ -682,7 +686,7 @@ namespace YMMKeyboardPlugin.Views
 
         private string GetEditedParameter()
         {
-            if (!IsTemplateModeAction(ActionComboBox.SelectedItem as string))
+            if (!IsTemplateModeAction(GetSelectedDefinition()?.DisplayName))
                 return ParameterTextBox.Text;
             if (TemplateParameterPanel.Visibility != Visibility.Visible)
                 return ParameterTextBox.Text;
@@ -762,11 +766,10 @@ namespace YMMKeyboardPlugin.Views
         {
             if (isUpdatingSelection)
                 return;
-            if (!IsTemplateModeAction(ActionComboBox.SelectedItem as string))
+            if (!IsTemplateModeAction(GetSelectedDefinition()?.DisplayName))
                 return;
 
             ParameterTextBox.Text = BuildTemplateParameter();
-            SaveCurrentSelection();
             UpdateSelectionHint();
         }
 
@@ -774,11 +777,10 @@ namespace YMMKeyboardPlugin.Views
         {
             if (isUpdatingSelection)
                 return;
-            if (!IsTemplateModeAction(ActionComboBox.SelectedItem as string))
+            if (!IsTemplateModeAction(GetSelectedDefinition()?.DisplayName))
                 return;
 
             ParameterTextBox.Text = BuildTemplateParameter();
-            SaveCurrentSelection();
             UpdateSelectionHint();
         }
 
@@ -786,7 +788,7 @@ namespace YMMKeyboardPlugin.Views
         {
             if (isUpdatingSelection)
                 return;
-            if (!IsTemplateModeAction(ActionComboBox.SelectedItem as string))
+            if (!IsTemplateModeAction(GetSelectedDefinition()?.DisplayName))
                 return;
 
             var normalized = ParseLayerOrDefault(TemplateLayerTextBox.Text, 1).ToString();
@@ -798,7 +800,6 @@ namespace YMMKeyboardPlugin.Views
             }
 
             ParameterTextBox.Text = BuildTemplateParameter();
-            SaveCurrentSelection();
             UpdateSelectionHint();
         }
 
@@ -809,10 +810,6 @@ namespace YMMKeyboardPlugin.Views
             return Math.Max(0, layer);
         }
 
-        protected override void OnClosing(CancelEventArgs e)
-        {
-            SaveCurrentSelection();
-            base.OnClosing(e);
-        }
+
     }
 }

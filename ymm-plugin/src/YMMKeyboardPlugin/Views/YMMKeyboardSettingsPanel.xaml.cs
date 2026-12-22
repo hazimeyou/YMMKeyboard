@@ -50,7 +50,20 @@ namespace YMMKeyboardPlugin.Views
                 }
             }
 
-            PortStatusTextBlock.Text = "USB HID を正式経路として使います。HID フィルタやロータリー感度を調整してください。";
+            ConfirmLayoutButton.Visibility = settings.NeedsMatrixReview ? Visibility.Visible : Visibility.Collapsed;
+            PortStatusTextBlock.Text = settings.NeedsMatrixReview
+                ? "旧版のキー番号ずれを修正しました。全端末の割り当て確認まで物理行列キーを停止中です。"
+                : "USB HID を正式経路として使います。HID フィルタやロータリー感度を調整してください。";
+        }
+
+        private void ConfirmLayout_OnClick(object sender, RoutedEventArgs e)
+        {
+            if (MessageBox.Show("SW07～SW30 の旧番号ずれを補正していた場合は先に各端末の割り当てを修正してください。全端末で表示どおりの番号を使いますか？",
+                "物理キーの確認", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                return;
+            settings.ConfirmMatrixLayout();
+            ConfirmLayoutButton.Visibility = settings.NeedsMatrixReview ? Visibility.Visible : Visibility.Collapsed;
+            PortStatusTextBlock.Text = settings.NeedsMatrixReview ? "設定を確認してください。" : "行列キーを有効化しました。";
         }
 
         private void ApplyHidFilter_OnClick(object sender, RoutedEventArgs e)
@@ -69,7 +82,7 @@ namespace YMMKeyboardPlugin.Views
 
         private void RotarySensitivityComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (RotarySensitivityComboBox.SelectedItem is not ComboBoxItem selected)
+            if (isInitializing || RotarySensitivityComboBox.SelectedItem is not ComboBoxItem selected)
                 return;
 
             if (!int.TryParse(selected.Tag?.ToString(), out var sensitivity))

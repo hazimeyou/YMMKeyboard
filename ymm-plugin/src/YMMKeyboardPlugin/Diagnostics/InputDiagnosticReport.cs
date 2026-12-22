@@ -8,6 +8,7 @@ public sealed class InputDiagnosticReport
     public string MachineName { get; init; } = string.Empty;
     public string OsVersion { get; init; } = string.Empty;
     public string Source { get; init; } = string.Empty;
+    public long EvictedEventCount { get; init; }
     public InputDiagnosticSummary Summary { get; init; } = new();
     public List<InputDiagnosticEvent> Events { get; init; } = [];
 }

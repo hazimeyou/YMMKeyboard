@@ -23,9 +23,11 @@ public static class InputDiagnosticWriter
         return Path.Combine(AppContext.BaseDirectory, "tmp", "input-diagnostics");
     }
 
+    private static readonly string SessionFile = $"input-diagnostics-{DateTime.Now:yyyyMMdd_HHmmss}-{Guid.NewGuid():N}.json";
+
     public static string GetDefaultOutputPath()
     {
-        return Path.Combine(ResolveDiagnosticsDirectoryPath(), $"input-diagnostics-{DateTime.Now:yyyyMMdd_HHmmss}.json");
+        return Path.Combine(ResolveDiagnosticsDirectoryPath(), SessionFile);
     }
 
     public static void Write(InputDiagnosticReport report, string? outputPath = null)

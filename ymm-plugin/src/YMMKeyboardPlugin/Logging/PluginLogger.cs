@@ -54,12 +54,9 @@ public static class PluginLogger
             try
             {
                 Directory.CreateDirectory(LogDirectoryPath);
-                if (File.Exists(CurrentLogFilePath))
-                    File.Delete(CurrentLogFilePath);
-
                 Directory.CreateDirectory(diagnosticsDirectoryPath);
-                if (File.Exists(DiagnosticsLogFilePath))
-                    File.Delete(DiagnosticsLogFilePath);
+                // Keep prior sessions, including other instances using the same daily log.
+                Info("Startup", "New plugin session");
             }
             catch (Exception exception)
             {

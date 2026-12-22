@@ -8,10 +8,10 @@ using YMMKeyboardPlugin.Models;
 
 namespace YMMKeyboardPlugin.Hid;
 
-public sealed class HidKeyboardLink : IKeyboardLink
+public sealed class HidKeyboardLink : IKeyboardLink, IInputResetSource
 {
     private static readonly Regex serialEventPattern = new(
-        @"(?:YMMK:)?(?<uid>[0-9a-fA-F]+):(?<state>[PR]):SW_(?<switch>\d+)",
+        @"^(?:YMMK:)?(?<uid>[0-9a-fA-F]{1,64}):(?<state>[PR]):SW_(?<switch>\d+)$",
         RegexOptions.Compiled);
     private static readonly Regex rotaryRawEventPattern = new(
         @"^(?:YMMK:)?(?:(?<uid>[0-9a-fA-F]+):)?(?<switch>SW_?(?<switchId>\d+)):(?<state>[PR])$",
@@ -55,6 +55,7 @@ public sealed class HidKeyboardLink : IKeyboardLink
     private string lastExceptionType = string.Empty;
     private string lastExceptionMessage = string.Empty;
 
+    public event Action<string>? InputReset;
     public event Action<SerialKeyboardDevice>? DeviceDetected;
     public event Action<SerialKeyboardDevice, KeyEvent>? KeyEventReceived;
 
@@ -156,8 +157,6 @@ public sealed class HidKeyboardLink : IKeyboardLink
                 var path = d.DevicePath ?? string.Empty;
                 if (string.IsNullOrWhiteSpace(path))
                     continue;
-                if (IsPathExcluded(path))
-                    continue;
                 if (IsPathInCooldown(path))
                     continue;
 
@@ -225,8 +224,11 @@ public sealed class HidKeyboardLink : IKeyboardLink
     {
         var maker = SafeGetManufacturer(d);
         var product = SafeGetProductName(d);
-        return $"{d.VendorID:X4}:{d.ProductID:X4}|{maker}|{product}";
+        return InterfaceGroup(d.VendorID, d.ProductID, maker, product, SafeGetSerialNumber(d));
     }
+
+    internal static string InterfaceGroup(int vid, int pid, string maker, string product, string serial)
+        => $"{vid:X4}:{pid:X4}|{maker}|{product}|{serial}";
 
     private static int ScoreDeviceForInput(HidDevice d)
     {
@@ -261,18 +263,11 @@ public sealed class HidKeyboardLink : IKeyboardLink
             if (DateTime.UtcNow >= until)
             {
                 failedPathCooldownUntilUtc.Remove(path);
+                excludedPaths.Remove(path);
                 return false;
             }
 
             return true;
-        }
-    }
-
-    private bool IsPathExcluded(string path)
-    {
-        lock (lockObj)
-        {
-            return excludedPaths.Contains(path);
         }
     }
 
@@ -411,11 +406,12 @@ public sealed class HidKeyboardLink : IKeyboardLink
                 TryWriteSummary(force: true);
 
                 stableUid = BuildStableSyntheticUid(hidDevice);
+                lock (lockObj) failedPathCount.Remove(path);
                 var device = GetOrCreateDevice(stableUid, out var isNew);
                 if (isNew)
                 {
                     PluginLogger.Info("HidKeyboardLink",
-                        $"HID device detected: {stableUid} ({hidDevice.VendorID:X4}:{hidDevice.ProductID:X4}, product={hidDevice.GetProductName()}, maker={hidDevice.GetManufacturer()}, in={hidDevice.GetMaxInputReportLength()}, out={hidDevice.GetMaxOutputReportLength()}, path={path})");
+                        $"HID device detected: {stableUid} ({hidDevice.VendorID:X4}:{hidDevice.ProductID:X4}, product={SafeGetProductName(hidDevice)}, maker={SafeGetManufacturer(hidDevice)}, in={hidDevice.GetMaxInputReportLength()}, out={hidDevice.GetMaxOutputReportLength()}, path={path})");
                     YMMKeyboardLogger.DeviceConnected($"transport=HID; path={path}; uid={stableUid}; vid={hidDevice.VendorID:X4}; pid={hidDevice.ProductID:X4}");
                     DeviceDetected?.Invoke(device);
                 }
@@ -486,6 +482,8 @@ public sealed class HidKeyboardLink : IKeyboardLink
         }
         finally
         {
+            if (!string.IsNullOrWhiteSpace(stableUid))
+                ResetDevice(stableUid);
             lock (lockObj)
             {
                 workers.Remove(path);
@@ -496,9 +494,26 @@ public sealed class HidKeyboardLink : IKeyboardLink
         }
     }
 
-    private void ParseReport(string fallbackUid, SerialKeyboardDevice device, byte[] report, int length)
+    private readonly Dictionary<string, HashSet<string>> wireUids = new(StringComparer.OrdinalIgnoreCase);
+
+    private void ResetDevice(string uid)
     {
+        HashSet<string>? aliases;
+        lock (lockObj) wireUids.Remove(uid, out aliases);
+        InputReset?.Invoke(uid);
+        if (aliases is not null)
+            foreach (var alias in aliases) InputReset?.Invoke(alias);
+    }
+
+    internal void ParseReport(string fallbackUid, SerialKeyboardDevice device, byte[] report, int length)
+    {
+        if (length <= 0 || length > report.Length) return;
         var candidates = ExtractAsciiCandidates(report, length);
+        if (candidates.Contains("YMMK_RESET"))
+        {
+            ResetDevice(fallbackUid);
+            return;
+        }
         if (candidates.Count == 0)
             return;
 
@@ -551,7 +566,6 @@ public sealed class HidKeyboardLink : IKeyboardLink
             uid = matched.Groups["uid"].Value.ToLowerInvariant();
             if (!int.TryParse(matched.Groups["switch"].Value, out switchId))
                 return;
-            switchId = NormalizeRotarySwitchId(switchId);
 
             if (!string.Equals(uid, fallbackUid, StringComparison.OrdinalIgnoreCase))
             {
@@ -567,7 +581,6 @@ public sealed class HidKeyboardLink : IKeyboardLink
 
             if (!int.TryParse(matched.Groups["switchId"].Value, out switchId))
                 return;
-            switchId = NormalizeRotarySwitchId(switchId);
 
             if (!string.Equals(uid, fallbackUid, StringComparison.OrdinalIgnoreCase))
             {
@@ -583,20 +596,29 @@ public sealed class HidKeyboardLink : IKeyboardLink
             if (!int.TryParse(matched.Groups["col"].Value, out var col))
                 return;
 
-            if (!SwitchLayout.TryGetMatrixSwitchName(row, col, out var matrixSwitchName))
+            if (!SwitchLayout.TryGetMatrixSwitchId(row, col, out switchId))
             {
                 PluginLogger.Warn("HidKeyboardLink",
                     $"Ignoring unmapped matrix coordinate via HID. row={row}, col={col}, source=\"{matchedText}\"");
                 return;
             }
 
-            if (!int.TryParse(matrixSwitchName.AsSpan(2), out switchId))
-                return;
             uid = fallbackUid.ToLowerInvariant();
         }
         else
         {
             return;
+        }
+
+        if (!string.Equals(uid, fallbackUid, StringComparison.OrdinalIgnoreCase))
+        {
+            lock (lockObj)
+            {
+                if (!wireUids.TryGetValue(fallbackUid, out var aliases))
+                    wireUids[fallbackUid] = aliases = new(StringComparer.OrdinalIgnoreCase);
+                if (aliases.Count >= 8 && !aliases.Contains(uid)) return;
+                aliases.Add(uid);
+            }
         }
 
         var keyEvent = new KeyEvent
@@ -615,21 +637,12 @@ public sealed class HidKeyboardLink : IKeyboardLink
 
         KeyEventReceived?.Invoke(actualDevice, keyEvent);
 
-        PluginLogger.Info("HidKeyboardLink",
+        if (YMMKeyboardLogger.IsEnabled) PluginLogger.Info("HidKeyboardLink",
             matchedKind == "matrix"
                 ? $"Parsed matrix HID event via HID. uid={uid}, row={matched.Groups["row"].Value}, col={matched.Groups["col"].Value}, pressed={(state == "P")}, source=\"{matchedText}\""
                 : $"Parsed key event via HID. uid={uid}, switch={switchId}, pressed={(state == "P")}, source=\"{matchedText}\"");
     }
 
-    private static int NormalizeRotarySwitchId(int switchId)
-    {
-        return switchId switch
-        {
-            36 => 37,
-            37 => 36,
-            _ => switchId
-        };
-    }
 
     private static List<string> ExtractAsciiCandidates(byte[] report, int length)
     {
@@ -689,9 +702,9 @@ public sealed class HidKeyboardLink : IKeyboardLink
         var identity = string.Join("|",
             hidDevice.VendorID.ToString("X4"),
             hidDevice.ProductID.ToString("X4"),
-            hidDevice.GetManufacturer() ?? string.Empty,
-            hidDevice.GetProductName() ?? string.Empty,
-            hidDevice.GetSerialNumber() ?? string.Empty);
+            SafeGetManufacturer(hidDevice),
+            SafeGetProductName(hidDevice),
+            SafeGetSerialNumber(hidDevice));
 
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(identity));
         return Convert.ToHexString(bytes).ToLowerInvariant()[..16];
@@ -715,12 +728,13 @@ public sealed class HidKeyboardLink : IKeyboardLink
         lock (lockObj)
         {
             totalWorkerErrorCount++;
-            failedPathCooldownUntilUtc[path] = now.AddSeconds(60);
+            failedPathCooldownUntilUtc[path] = now.AddSeconds(2);
             failedPathCount.TryGetValue(path, out failCount);
             failCount++;
             failedPathCount[path] = failCount;
             if (failCount >= 3)
             {
+                failedPathCooldownUntilUtc[path] = now.AddSeconds(30);
                 excludedPaths.Add(path);
                 excluded = true;
             }
@@ -728,7 +742,7 @@ public sealed class HidKeyboardLink : IKeyboardLink
 
         if (ShouldLogPathFailure(path, now))
         {
-            var mode = excluded ? "excluded=session" : "cooldown=60s";
+            var mode = excluded ? "cooldown=30s" : "cooldown=2s";
             PluginLogger.Error("HidKeyboardLink",
                 $"HID worker failed. path={path}. {mode}. failCount={failCount}", ex);
         }
@@ -881,6 +895,7 @@ public sealed class HidKeyboardLink : IKeyboardLink
 
     public void Dispose()
     {
+        PluginLogger.Info(nameof(HidKeyboardLink), "Dispose requested for HID keyboard link.");
         cts?.Cancel();
         cts?.Dispose();
         cts = null;

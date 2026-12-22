@@ -1,7 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0-windows</TargetFramework>
+		<TargetFramework>net11.0-windows</TargetFramework>
+		<TargetFramework Condition="'$(LegacyYmm4)' == 'true'">net10.0-windows</TargetFramework>
 		
 		<Nullable>enable</Nullable>
 		<UseWPF>true</UseWPF>
@@ -31,7 +32,7 @@
 	  <PackageReference Include="System.IO.Ports" Version="10.0.2" GeneratePathProperty="true" />
 	  <PackageReference Include="HidSharp" Version="2.1.0" />
 	</ItemGroup>
-	<Target Name="CopyToYMM4" AfterTargets="Build" Condition="Exists('$(YMM4DirPath)')">
+	<Target Name="CopyToYMM4" AfterTargets="Build" Condition="'$(DeployToYmm4)' != 'false' and Exists('$(YMM4DirPath)')">
 
 		<!-- コピー先フォルダ -->
 		<PropertyGroup>

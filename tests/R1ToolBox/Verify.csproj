@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>YMMKeyboard.R1.Verify</AssemblyName>
+    <TargetFramework>net11.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RefsDir)' != ''">
+    <Reference Include="$(RefsDir)\*.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Addon/**/*.cs" />
+    <ProjectReference Include="../../ymm-plugin/src/YMMKeyboardPlugin/YMMKeyboardPlugin.csproj"
+                      AdditionalProperties="YMM4DirPath=$(RefsDir);DeployToYmm4=false" />
+  </ItemGroup>
+</Project>

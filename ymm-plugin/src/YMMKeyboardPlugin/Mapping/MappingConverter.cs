@@ -31,7 +31,7 @@ namespace YMMKeyboardPlugin.Mapping
         public static void ExecuteUiSwitch(string switchName)
         {
             var config = YMMKeyboardSettings.Current.GetUiButtonConfig(switchName);
-            ExecuteAction(config.ActionName, config.Parameter, switchName, "UIキーボード");
+            ExecuteConfiguredAction(config, switchName, "UIキーボード");
         }
 
         public static void ExecuteUiCombination(IEnumerable<string> switchNames)
@@ -41,7 +41,7 @@ namespace YMMKeyboardPlugin.Mapping
                 return;
 
             var config = YMMKeyboardSettings.Current.GetUiComboButtonConfig(combinationKey);
-            ExecuteAction(config.ActionName, config.Parameter, combinationKey, "UIキーボード");
+            ExecuteConfiguredAction(config, combinationKey, "UIキーボード");
         }
 
         public static void ExecuteDeviceSwitch(string uid, string switchName, KeyEvent? input = null)
@@ -53,7 +53,7 @@ namespace YMMKeyboardPlugin.Mapping
             if (input is not null)
                 InputDiagnostics.RecordInputMapped(input, config.ActionName, $"device-switch:{uid}:{switchName}");
 
-            ExecuteAction(config.ActionName, config.Parameter, switchName, uid, input);
+            ExecuteConfiguredAction(config, switchName, uid, input);
         }
 
         public static void ExecuteAction(string actionName, string? parameter, string switchName, string sourceName, KeyEvent? input = null)
@@ -72,8 +72,10 @@ namespace YMMKeyboardPlugin.Mapping
 
         public static ActionExecutionResult ExecuteConfiguredAction(YMMKeyboardPlugin.Settings.ButtonConfig config, string switchName, string sourceName, KeyEvent? input = null)
         {
+            if (ActionCatalog.ParseCategory(config.ActionCategory) == ActionCategory.ToolBox)
+                return ActionExecutorRegistry.Execute(ActionRequest.FromConfig(config, switchName, sourceName, input));
+
             var normalized = NormalizeActionName(config.ActionName);
-            config.ActionName = normalized;
 
             if (string.IsNullOrWhiteSpace(normalized) || string.Equals(normalized, NoneActionName, StringComparison.OrdinalIgnoreCase))
             {
@@ -87,7 +89,8 @@ namespace YMMKeyboardPlugin.Mapping
                 InputDiagnostics.RecordDispatchPrepared(input, "action", normalized, $"switch={switchName}; parameter={config.Parameter ?? "(null)"}");
             }
 
-            var result = ActionExecutorRegistry.Execute(config, switchName, sourceName, input);
+            var request = ActionRequest.FromConfig(config, switchName, sourceName, input);
+            var result = ActionExecutorRegistry.Execute(request);
             if (input is not null)
             {
                 if (result.Succeeded)

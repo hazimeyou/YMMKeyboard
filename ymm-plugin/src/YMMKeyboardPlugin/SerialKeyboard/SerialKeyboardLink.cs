@@ -11,10 +11,10 @@ using YMMKeyboardPlugin.Logging;
 
 namespace YMMKeyboardPlugin
 {
-    public class SerialKeyboardLink : IKeyboardLink
+    public class SerialKeyboardLink : IKeyboardLink, IInputResetSource
     {
         private static readonly Regex serialEventPattern = new(
-            @"(?<uid>[0-9a-fA-F]+):(?<state>[PR]):SW_(?<switch>\d+)",
+            @"^(?:YMMK:)?(?<uid>[0-9a-fA-F]{1,64}):(?<state>[PR]):SW_(?<switch>\d+)$",
             RegexOptions.Compiled);
         private static readonly Regex rotaryRawEventPattern = new(
             @"^(?:(?<uid>[0-9a-fA-F]+):)?(?<switch>SW_?(?<switchId>\d+)):(?<state>[PR])$",
@@ -32,6 +32,7 @@ namespace YMMKeyboardPlugin
         private readonly Dictionary<string, SerialKeyboardDevice> _devices = new();
         private readonly object _devicesLock = new();
 
+        public event Action<string>? InputReset;
         public event Action<SerialKeyboardDevice>? DeviceDetected;
         public event Action<SerialKeyboardDevice, KeyEvent>? KeyEventReceived;
 
@@ -97,62 +98,7 @@ namespace YMMKeyboardPlugin
                     if (verboseSerialLog)
                         PluginLogger.Info("SerialKeyboardLink", $"RX legacy serial {_portName}: {normalizedLine}");
 
-                    var match = serialEventPattern.Match(normalizedLine);
-                    var isRotaryRaw = false;
-                    if (!match.Success)
-                    {
-                        match = rotaryRawEventPattern.Match(normalizedLine);
-                        isRotaryRaw = match.Success;
-                    }
-
-                    if (!match.Success)
-                        continue;
-
-                    var uid = match.Groups["uid"].Success && !string.IsNullOrWhiteSpace(match.Groups["uid"].Value)
-                        ? match.Groups["uid"].Value.ToLowerInvariant()
-                        : _portName.ToLowerInvariant();
-                    var state = match.Groups["state"].Value;
-                    var switchGroupName = isRotaryRaw ? "switchId" : "switch";
-                    if (!int.TryParse(match.Groups[switchGroupName].Value, out var switchId))
-                        continue;
-                    switchId = NormalizeRotarySwitchId(switchId);
-
-                    SerialKeyboardDevice device;
-                    bool isNewDevice;
-                    lock (_devicesLock)
-                    {
-                        if (!_devices.TryGetValue(uid, out device!))
-                        {
-                            device = new SerialKeyboardDevice(uid);
-                            _devices[uid] = device;
-                            isNewDevice = true;
-                        }
-                        else
-                        {
-                            isNewDevice = false;
-                        }
-                    }
-
-                    if (isNewDevice)
-                    {
-                        PluginLogger.Info("SerialKeyboardLink", $"Legacy serial diagnostic device detected on {_portName}: {uid}");
-                        YMMKeyboardLogger.DeviceConnected($"transport=Serial; port={_portName}; uid={uid}");
-                        DeviceDetected?.Invoke(device);
-                    }
-
-                    var keyEvent = new KeyEvent
-                    {
-                        Uid = uid,
-                        TransportType = "Serial",
-                        SourceDevice = _portName,
-                        RawInput = normalizedLine,
-                        InputId = $"{uid}:{state}:SW_{switchId:00}",
-                        IsPressed = state == "P",
-                        SwitchId = switchId,
-                        ReceivedAtUtc = DateTime.UtcNow
-                    };
-
-                    KeyEventReceived?.Invoke(device, keyEvent);
+                    ProcessLine(normalizedLine);
                 }
                 catch (TimeoutException)
                 {
@@ -166,6 +112,10 @@ namespace YMMKeyboardPlugin
                     Debug.WriteLine($"[SerialKeyboardLink] Error: {ex.Message}");
                     PluginLogger.Error("SerialKeyboardLink", $"Legacy serial read loop error on {_portName}", ex);
                     YMMKeyboardLogger.Error("Exception", $"Legacy serial read loop error. port={_portName}", ex);
+                    foreach (var uid in KnownUids)
+                        InputReset?.Invoke(uid);
+                    if (_port?.IsOpen != true) break;
+                    token.WaitHandle.WaitOne(100);
                 }
             }
 
@@ -202,17 +152,70 @@ namespace YMMKeyboardPlugin
 
         public void Dispose()
         {
+            PluginLogger.Info(nameof(SerialKeyboardLink), $"Dispose requested for legacy serial port: {_portName}");
             Stop();
         }
 
-        private static int NormalizeRotarySwitchId(int switchId)
+        internal bool ProcessLine(string line)
         {
-            return switchId switch
+            var normalizedLine = NormalizeSerialLine(line);
+            var match = serialEventPattern.Match(normalizedLine);
+            var isRotaryRaw = false;
+            if (!match.Success)
             {
-                36 => 37,
-                37 => 36,
-                _ => switchId
+                match = rotaryRawEventPattern.Match(normalizedLine);
+                isRotaryRaw = match.Success;
+            }
+
+            if (!match.Success)
+                return false;
+
+            var uid = match.Groups["uid"].Success && !string.IsNullOrWhiteSpace(match.Groups["uid"].Value)
+                ? match.Groups["uid"].Value.ToLowerInvariant()
+                : _portName.ToLowerInvariant();
+            var state = match.Groups["state"].Value;
+            var switchGroupName = isRotaryRaw ? "switchId" : "switch";
+            if (!int.TryParse(match.Groups[switchGroupName].Value, out var switchId))
+                return false;
+
+            SerialKeyboardDevice device;
+            bool isNewDevice;
+            lock (_devicesLock)
+            {
+                if (!_devices.TryGetValue(uid, out device!))
+                {
+                    device = new SerialKeyboardDevice(uid);
+                    _devices[uid] = device;
+                    isNewDevice = true;
+                }
+                else
+                {
+                    isNewDevice = false;
+                }
+            }
+
+            if (isNewDevice)
+            {
+                PluginLogger.Info("SerialKeyboardLink", $"Legacy serial diagnostic device detected on {_portName}: {uid}");
+                YMMKeyboardLogger.DeviceConnected($"transport=Serial; port={_portName}; uid={uid}");
+                DeviceDetected?.Invoke(device);
+            }
+
+            var keyEvent = new KeyEvent
+            {
+                Uid = uid,
+                TransportType = "Serial",
+                SourceDevice = _portName,
+                RawInput = normalizedLine,
+                InputId = $"{uid}:{state}:SW_{switchId:00}",
+                IsPressed = state == "P",
+                SwitchId = switchId,
+                ReceivedAtUtc = DateTime.UtcNow
             };
+
+            KeyEventReceived?.Invoke(device, keyEvent);
+            return true;
         }
+
     }
 }
