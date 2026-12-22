@@ -33,6 +33,7 @@ public sealed class HidKeyboardLink : IKeyboardLink, IInputResetSource
     private readonly object lockObj = new();
     private CancellationTokenSource? cts;
     private DateTime lastManagerErrorAtUtc = DateTime.MinValue;
+    private readonly string summaryFile = $"hid_runtime_summary_{Guid.NewGuid():N}.txt";
     private DateTime lastSummaryWrittenAtUtc = DateTime.MinValue;
     private int managerLoopCount;
     private int totalWorkerErrorCount;
@@ -857,7 +858,7 @@ public sealed class HidKeyboardLink : IKeyboardLink, IInputResetSource
             });
 
             Directory.CreateDirectory(PluginLogger.DiagnosticsDirectoryPath);
-            var path = Path.Combine(PluginLogger.DiagnosticsDirectoryPath, "hid_runtime_summary.txt");
+            var path = Path.Combine(PluginLogger.DiagnosticsDirectoryPath, summaryFile);
             File.WriteAllText(path, summary, Encoding.UTF8);
         }
         catch

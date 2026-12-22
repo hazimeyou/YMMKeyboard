@@ -25,7 +25,7 @@ public static class PluginConnectionDiagnosticWriter
 
     public static string GetDefaultOutputPath()
     {
-        return Path.Combine(ResolveDiagnosticsDirectoryPath(), $"plugin-connection_{DateTime.Now:yyyyMMdd_HHmmss}.json");
+        return Path.Combine(ResolveDiagnosticsDirectoryPath(), $"plugin-connection_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}.json");
     }
 
     public static void Write(PluginConnectionDiagnosticReport report, string? outputPath = null)
