@@ -32,8 +32,13 @@ class Program
         var logs = Directory.CreateTempSubdirectory("r1-logs-");
         Environment.SetEnvironmentVariable("YMMK_DIAGNOSTICS_DIR", logs.FullName);
         Environment.SetEnvironmentVariable("YMMK_INPUT_DIAGNOSTICS_DIR", logs.FullName);
-        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var app = new FixtureApp { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         Check(ToolBoxBridge.ReadCatalog().Status == "Missing", "missing");
+        if (args is ["--upgrade", var original])
+        {
+            UpgradeFixture.Run(original);
+            return;
+        }
         if (args is ["--missing"])
         {
             CheckMissingWindow();
@@ -45,6 +50,12 @@ class Program
             return;
         }
         Assembly.Load("ToolBox");
+        if (args is ["--service"])
+        {
+            var menu = ActionCatalog.GetDefinitions(ActionCategory.ToolBox).ToList();
+            Check(menu.Any(x => x.Id == "v3:InsertIntoGroupItemCommand"), $"v3 menu ({menu.Count})");
+            return;
+        }
         if (args.Length == 0)
         {
             Check(ToolBoxBridge.ReadCatalog().Status == "Unsupported", "unsupported");
@@ -230,4 +241,18 @@ sealed class Empty : IToolBoxContext
     public Scenes? Scenes => null;
     public UndoRedoManager? UndoRedoManager => null;
     public T? FindItemSettings<T>() where T : ToolItemSettings => null;
+}
+
+// This host simulates preview dispatch only. It does not render video.
+sealed class FixtureApp : Application, IPreviewSeekHost
+{
+    public Timeline? Active { get; set; }
+    public int Calls { get; private set; }
+    public Func<int, Task>? Resolve(Timeline timeline) =>
+        ReferenceEquals(Active, timeline) ? frame =>
+        {
+            Calls++;
+            timeline.CurrentFrame = frame;
+            return Task.CompletedTask;
+        } : null;
 }

@@ -1,4 +1,4 @@
-﻿# YMMKeyboard
+# YMMKeyboard
 
 YMMKeyboard は、YukkuriMovieMaker 4 (YMM4) と連携する自作キーボードプロジェクトです。
 
@@ -10,23 +10,21 @@ YMMKeyboard は、YukkuriMovieMaker 4 (YMM4) と連携する自作キーボー�
 - USB HID による入力連携
 - CherryMX互換キーに対応
 - キーはホットスワップ対応のソケットを実装
-- YMM4 を選択してなくても入力操作対応
+- 物理入力は YMM4 が前面のときのみ実行
 
 
 ## 必要環境
 
 - Windows 11
-- YukkuriMovieMaker 4
+- YukkuriMovieMaker 4 (.NET 11 版は 4.58.0.0 から。4.57.0.1 は .NET 10 別ビルド)
 - YMMKeyboard本体
 - USB 接続環境
 
 ## インストール方法
 
-- プラグイン: リリースリンク
-- ファームウェア: リリースリンク
+[配布元](https://github.com/hazimeyou/YMMKeyboard/releases) で対象の版を確認してください。試験版の初回導入、設定保全、旧版との互換性は [プラグインの説明](./ymm-plugin/src/YMMKeyboardPlugin/README.md) と [ポータルの更新条件](./docs/portal-update.md) を参照してください。プラグイン更新時に UF2 の書き込みは不要です。
 
-プラグインは`YMMKeyboardPlugin.ymme`を起動してください。
-ファームウェアのアップデートは、未定です
+[シーク検証記録と実機受入手順](./docs/net11-seek-acceptance.md)
 
 ## 使用方法
 

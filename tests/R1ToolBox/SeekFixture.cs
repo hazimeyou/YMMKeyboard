@@ -44,6 +44,8 @@ internal static class SeekFixture
         active.AddScene(restored);
         var info = new TimelineToolInfo(restored, active, active.UndoRedoManager, active.AsyncAwaitStatus);
         new KeyboardAction().SetTimelineToolInfo(info);
+        var app = (FixtureApp)System.Windows.Application.Current;
+        app.Active = restored;
 
         void Seek(string id, int expected)
         {
@@ -68,10 +70,46 @@ internal static class SeekFixture
         for (int i = 199; i >= 100; i--) Seek("seek.minus-frame", i);
         Console.WriteLine("Model: six seeks, boundaries, 300 consecutive steps, final=100, selection unchanged");
         Seek("go-start", 0);
+        TestMappingButton(restored);
         TestRotary(restored, item);
+        if (app.Calls < 600) throw new InvalidOperationException("No preview dispatch");
+        app.Active = new Timeline();
+        var stale = ActionExecutorRegistry.Execute(new ButtonConfig
+        {
+            ActionCategory = "Timeline", ActionId = "timeline.seek.plus-frame"
+        }, "SW01", "UI");
+        if (stale.Succeeded || restored.CurrentFrame != 100) throw new InvalidOperationException("Wrong target");
         using var file = new FileStream(output, FileMode.CreateNew);
         using var writer = new StreamWriter(file);
         writer.Write(json);
+    }
+
+    private static void TestMappingButton(Timeline timeline)
+    {
+        var temp = Directory.CreateTempSubdirectory("ymmk-seek-button-");
+        YMMKeyboardSettings.SettingsDirectoryPathResolver = () => temp.FullName;
+        _ = new YMMKeyboardSettings();
+        var window = new YMMKeyboardPlugin.Views.KeyboardMappingWindow();
+        var categories = (System.Windows.Controls.ComboBox)window.FindName("CategoryComboBox");
+        var actions = (System.Windows.Controls.ComboBox)window.FindName("ActionComboBox");
+        var parameter = (System.Windows.Controls.TextBox)window.FindName("ParameterTextBox");
+        var button = (System.Windows.Controls.Button)window.FindName("TestSelectedButton");
+        categories.SelectedItem = ActionCatalog.GetDisplayCategoryName(YMMKeyboardPlugin.Models.ActionCategory.Timeline);
+        void Click(string id, string value, int expected)
+        {
+            actions.SelectedItem = actions.Items.Cast<YMMKeyboardPlugin.Models.ActionDefinition>()
+                .Single(def => def.Id == "timeline.seek." + id);
+            parameter.Text = value;
+            button.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            if (timeline.CurrentFrame != expected)
+                throw new InvalidOperationException($"Mapping test: {id} expected={expected}, actual={timeline.CurrentFrame}");
+        }
+        Click("plus-frame", "Frames=7", 7);
+        Click("minus-frame", "7", 0);
+        Click("plus-seconds", "1.5", 45);
+        Click("minus-seconds", "Seconds=1.5", 0);
+        window.Close();
+        Console.WriteLine("Mapping window: WPF test button x4, actual model 0/7/0/45/0");
     }
 
     private static void TestRotary(Timeline timeline, VideoItem selected)
@@ -131,7 +169,9 @@ internal static class SeekFixture
         Feed(-1);
         if (accepted != 2 || timeline.CurrentFrame != 0) throw new InvalidOperationException("Reverse step");
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        for (int batch = 0; batch < 12; batch++) Feed(batch < 8 ? 25 : -25);
+        Feed(100);
+        Feed(100);
+        Feed(-100);
         timer.Stop();
         YMMKeyboardPlugin.Diagnostics.InputDiagnostics.Flush();
         using var report = System.Text.Json.JsonDocument.Parse(File.ReadAllText(
