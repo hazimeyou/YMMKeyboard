@@ -32,7 +32,7 @@ jobs:
         run: ./scripts/fetch-ymm4-libs.ps1 -Tag v4.58.0.0 -OutputDir "libs/YMM4"
 
       - name: Test plugin against YMM4
-        run: dotnet test YMMKeyboardPlugin.slnx -c Release -p:Version=$env:VERSION -p:DeployToYmm4=false -p:YMM4DirPath="${{ github.workspace }}\libs\YMM4"
+        run: dotnet test YMMKeyboardPlugin.slnx -m:1 -p:BuildInParallel=false -c Release -p:Version=$env:VERSION -p:DeployToYmm4=false -p:YMM4DirPath="${{ github.workspace }}\libs\YMM4"
 
       - name: Check HID queue and rotary decoder
         shell: pwsh

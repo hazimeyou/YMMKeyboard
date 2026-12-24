@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../docs/action-list.md" Link="docs/action-list.md" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../ymm-plugin/src/YMMKeyboardPlugin/YMMKeyboardPlugin.csproj" />
   </ItemGroup>
 
