@@ -37,7 +37,7 @@ internal sealed class KeyboardInputState : IDisposable
     }
 
     private int queued;
-    internal const int QueueLimit = 128;
+    internal const int QueueLimit = 256; // Allow a 100-detent burst of press/release pairs.
 
     public void Handle(KeyEvent input) => Submit(input, null);
 

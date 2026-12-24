@@ -10,6 +10,7 @@ public sealed class ActionExecutionResult
         Exception = exception;
     }
 
+    internal Task<ActionExecutionResult>? Completion { get; set; }
     public ActionExecutionStatus Status { get; }
     public string Message { get; }
     public ActionImplementationKind ImplementationKind { get; }

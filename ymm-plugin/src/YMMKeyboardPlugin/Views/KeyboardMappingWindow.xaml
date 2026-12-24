@@ -376,7 +376,7 @@
 
                         <Button Grid.Row="8"
                                 Style="{StaticResource PrimaryActionButtonStyle}"
-                                Content="この設定をテスト実行"
+                                x:Name="TestSelectedButton" Content="この設定をテスト実行"
                                 Click="TestSelectedButton_OnClick"/>
                     </Grid>
                 </Border>

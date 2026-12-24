@@ -78,6 +78,18 @@ internal sealed class InputActionPipeline
             InputDiagnostics.RecordInputMapped(request.Input, request.ActionName, $"{mappingKind}:{request.SourceName}:{request.SwitchName}");
 
         var result = dispatch(request);
+        if (result.Completion is { } completion)
+            _ = RecordCompletionAsync(request, completion);
+        else
+            RecordResult(request, result);
+        return result;
+    }
+
+    private static async Task RecordCompletionAsync(ActionRequest request, Task<ActionExecutionResult> completion)
+        => RecordResult(request, await completion);
+
+    private static void RecordResult(ActionRequest request, ActionExecutionResult result)
+    {
         if (request.Input is { } input)
         {
             if (result.Succeeded)
@@ -88,6 +100,5 @@ internal sealed class InputActionPipeline
             else
                 InputDiagnostics.RecordDispatchSkipped(input, "action", request.ActionId, request.SwitchName, result.Message);
         }
-        return result;
     }
 }

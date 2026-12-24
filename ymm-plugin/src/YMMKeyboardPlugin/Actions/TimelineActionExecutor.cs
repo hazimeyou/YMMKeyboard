@@ -22,7 +22,9 @@ public sealed class TimelineActionExecutor : IActionExecutor
         ActionExecutionResult Run() => expected == KeyboardAction.Generation
             ? ExecuteOnUiThread(context)
             : ActionExecutionResult.Skipped("Timeline changed");
-        return dispatcher.CheckAccess() ? Run() : dispatcher.Invoke(Run);
+        if (dispatcher.CheckAccess()) return Run();
+        // Physical input is posted by KeyboardInputState. Never wait on the UI from a worker.
+        return ActionExecutionResult.Skipped("Timeline action requires UI dispatcher");
     }
 
     private static ActionExecutionResult ExecuteOnUiThread(ActionExecutionContext context)
@@ -37,15 +39,24 @@ public sealed class TimelineActionExecutor : IActionExecutor
             return ActionExecutionResult.Skipped("No UI dispatcher for seek");
         var timeline = KeyboardAction.TimelineInstance;
         if (timeline is null || timeline.Length <= 0)
-            return ActionExecutionResult.Skipped("No active timeline");
-        var raw = context.Config.Parameter;
-        int.TryParse(raw, out var legacyFrames);
-        var frames = context.Parameters.GetInt("Frames", Math.Max(1, legacyFrames));
-        var seconds = context.Parameters.GetDouble("Seconds", 1);
-        var delta = SeekDelta(id, frames, seconds, timeline.VideoInfo.FPS);
+            return ActionExecutionResult.Skipped("ツールからキーボードプラグインを開き、長さのあるタイムラインを選択してください。");
+        var delta = ParseDelta(id, context.Config.Parameter, context.Parameters, timeline.VideoInfo.FPS);
         if (delta is null)
             return ActionExecutionResult.Skipped("Invalid seek parameter");
-        return KeyboardAction.SeekTimeline(timeline, delta.Value);
+        return KeyboardAction.SeekTimeline(timeline, delta.Value, context.Input);
+    }
+
+    internal static int? ParseDelta(string id, string? raw, IReadOnlyDictionary<string, string> values, double fps)
+    {
+        if (id is "timeline.go-start" or "timeline.go-end") return SeekDelta(id, 1, 1, fps);
+        bool seconds = id.EndsWith("-seconds", StringComparison.Ordinal);
+        var value = values.GetString(seconds ? "Seconds" : "Frames", string.IsNullOrWhiteSpace(raw) ? "1" : raw);
+        if (!seconds)
+            return int.TryParse(value, out var frames) ? SeekDelta(id, frames, 1, fps) : null;
+        const System.Globalization.NumberStyles style = System.Globalization.NumberStyles.Float;
+        if (!double.TryParse(value, style, System.Globalization.CultureInfo.InvariantCulture, out var span) &&
+            !double.TryParse(value, style, System.Globalization.CultureInfo.CurrentCulture, out span)) return null;
+        return SeekDelta(id, 1, span, fps);
     }
 
     internal static int? SeekDelta(string id, int frames, double seconds, double fps)
