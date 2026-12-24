@@ -8,12 +8,14 @@
 		<UseWPF>true</UseWPF>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<PlatformTarget>x64</PlatformTarget>
-		<Version Condition="'$(Version)'==''">0.0.0</Version>
+		<Version Condition="'$(Version)'==''">0.2.0-dev</Version>
 		<Platforms>AnyCPU;x64</Platforms>
+		<RepositoryUrl>https://github.com/hazimeyou/YMMKeyboard</RepositoryUrl>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+		<RuntimeIdentifier Condition="'$(DeployToYmm4)' == 'true'">win-x64</RuntimeIdentifier>
 		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<YMM4DirPath Condition="'$(YMM4DirPath)'=='' and Exists('$(USERPROFILE)\Desktop\YukkuriMovieMaker_v4_Lite\YukkuriMovieMaker.Plugin.dll')">$(USERPROFILE)\Desktop\YukkuriMovieMaker_v4_Lite</YMM4DirPath>
 		<YMM4DirPath Condition="'$(YMM4DirPath)'==''">$(MSBuildThisFileDirectory)..\..\libs\YMM4</YMM4DirPath>
-		<SystemIOPortsRuntimePath>$(PkgSystem_IO_Ports)\runtimes\win\lib\net10.0\System.IO.Ports.dll</SystemIOPortsRuntimePath>
 	</PropertyGroup>
 
 
@@ -29,28 +31,14 @@
 
 
 	<ItemGroup>
-	  <PackageReference Include="System.IO.Ports" Version="10.0.2" GeneratePathProperty="true" />
+	  <PackageReference Include="System.IO.Ports" Version="10.0.2" />
 	  <PackageReference Include="HidSharp" Version="2.1.0" />
 	</ItemGroup>
-	<Target Name="CopyToYMM4" AfterTargets="Build" Condition="'$(DeployToYmm4)' != 'false' and Exists('$(YMM4DirPath)')">
-
-		<!-- コピー先フォルダ -->
-		<PropertyGroup>
-			<PluginOutputDir>$(YMM4DirPath)\user\plugin\$(AssemblyName)</PluginOutputDir>
-		</PropertyGroup>
-
-		<!-- フォルダ作成 -->
-		<MakeDir Directories="$(PluginOutputDir)" Condition="!Exists('$(PluginOutputDir)')" />
-
-		<!-- コピー対象（プラグイン本体と実行時依存） -->
+	<Target Name="CopyToYMM4" AfterTargets="Build" Condition="'$(DeployToYmm4)' == 'true'">
+		<!-- Explicit developer opt-in only. RID resolution supplies the Windows Ports implementation. -->
 		<ItemGroup>
-			<PluginFiles Include="$(TargetDir)*.dll" />
-			<PluginFiles Include="$(TargetDir)$(AssemblyName).deps.json" Condition="Exists('$(TargetDir)$(AssemblyName).deps.json')" />
-			<RuntimeFiles Include="$(TargetDir)runtimes\**\*.*" Condition="Exists('$(TargetDir)runtimes')" />
+			<PluginFiles Include="$(TargetPath);$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)HidSharp.dll;$(TargetDir)System.IO.Ports.dll" />
 		</ItemGroup>
-		<!-- コピー -->
-		<Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(PluginOutputDir)" ContinueOnError="WarnAndContinue" />
-		<Copy SourceFiles="@(RuntimeFiles)" DestinationFiles="@(RuntimeFiles->'$(PluginOutputDir)\runtimes\%(RecursiveDir)%(Filename)%(Extension)')" ContinueOnError="WarnAndContinue" />
+		<Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(YMM4DirPath)\user\plugin\$(AssemblyName)" />
 	</Target>
-
 </Project>

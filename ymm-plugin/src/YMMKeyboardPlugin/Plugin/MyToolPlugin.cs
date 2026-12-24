@@ -17,6 +17,9 @@ global using System.Diagnostics.CodeAnalysis;
 global using YukkuriMovieMaker.Commons;
 global using YukkuriMovieMaker.Plugin;
 using YMMKeyboardPlugin.Actions;
+#if NET11_0_OR_GREATER
+using YukkuriMovieMaker.Plugin.Update;
+#endif
 using YMMKeyboardPlugin.Key;
 using YMMKeyboardPlugin.Logging;
 using YMMKeyboardPlugin.Views;
@@ -28,6 +31,11 @@ namespace YMMKeyboardPlugin.Plugin
         public string Name => "キーボードプラグイン";
         public Type ViewModelType => typeof(KeyboardAction);
         public Type ViewType => typeof(KeyboardView);
+#if NET11_0_OR_GREATER
+        // YMM4 4.58 reads this through IPlugin. The host owns checks and downloads.
+        public IPluginUpdater Updater { get; } =
+            new GitHubReleasesPluginUpdater<MyToolPlugin>("hazimeyou", "YMMKeyboard");
+#endif
 
         private Keymacro? keymacro;
         private bool disposed;

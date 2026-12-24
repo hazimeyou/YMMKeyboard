@@ -1,13 +1,15 @@
 param(
-    [string]$OutputDir = "libs/YMM4"
+    [string]$OutputDir = "libs/YMM4",
+    [ValidatePattern('^v4\.\d+\.\d+\.\d+$')][string]$Tag
 )
 
 $ErrorActionPreference = 'Stop'
 
-$apiUrl = 'https://api.github.com/repos/manju-summoner/YukkuriMovieMaker4/releases/latest'
-$headers = @{ 'User-Agent' = 'YMMResourcePackager-CI' }
+$apiUrl = 'https://api.github.com/repos/manju-summoner/YukkuriMovieMaker4/releases/'
+$apiUrl += if ($Tag) { "tags/$Tag" } else { 'latest' }
+$headers = @{ 'User-Agent' = 'YMMKeyboard-CI' }
 
-Write-Host "Fetching latest YMM4 release metadata..."
+Write-Host "Fetching YMM4 release metadata from $apiUrl"
 $release = Invoke-RestMethod -Uri $apiUrl -Headers $headers
 
 $zipAsset = $release.assets |
@@ -15,10 +17,10 @@ $zipAsset = $release.assets |
     Select-Object -First 1
 
 if (-not $zipAsset) {
-    throw "No .zip asset found in latest YMM4 release: $($release.tag_name)"
+    throw "No .zip asset found in YMM4 release: $($release.tag_name)"
 }
 
-Write-Host "Latest release: $($release.tag_name)"
+Write-Host "Reference release: $($release.tag_name)"
 Write-Host "Using asset: $($zipAsset.name)"
 
 $tmpRoot = Join-Path $env:TEMP ("ymm4-fetch-" + [Guid]::NewGuid().ToString('N'))
