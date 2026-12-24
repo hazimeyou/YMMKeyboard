@@ -16,6 +16,7 @@ public static class ActionExecutorRegistry
         [ActionCategory.Shortcut] = new ShortcutActionExecutor(),
         [ActionCategory.Template] = new TemplateActionExecutor(),
         [ActionCategory.Diagnostics] = new DiagnosticsActionExecutor(),
+        [ActionCategory.ToolBox] = new ToolBoxActionExecutor(),
         [ActionCategory.Other] = new LegacyActionExecutor(),
     };
 
@@ -57,9 +58,6 @@ public static class ActionExecutorRegistry
 
         var parameters = ActionParameterBag.Parse(config.Parameter);
         var context = new ActionExecutionContext(definition, config, switchName, sourceName, input, parameters.Values);
-
-        if (definition.Category == ActionCategory.ToolBox && ReferenceEquals(executorMap, executors))
-            return ActionExecutionResult.Unsupported("ToolBox の編集対象を安全に確認できないため実行しません。");
 
         if (!executorMap.TryGetValue(definition.Category, out var executor))
             return ActionExecutionResult.Unsupported($"No executor registered for {definition.Category}");

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,7 +60,9 @@ namespace YMMKeyboardPlugin.Views
         {
             actionOptions.Clear();
             if (category == ActionCategory.ToolBox)
-                StatusTextBlock.Text = "ToolBox は一覧と割り当てのみ対応。編集操作は実行されません。";
+                StatusTextBlock.Text = Integration.ToolBox.ToolBoxCommandCatalog.FindCompatibleAssembly() is not null
+                    ? "ToolBox v3 専用サービスを検出しました。テスト実行で編集が行われる場合があります。"
+                    : "ToolBox は一覧と割り当てのみ対応。編集操作は実行されません。";
 
             foreach (var definition in ActionCatalog.GetDefinitions(category))
                 actionOptions.Add(definition);
@@ -574,9 +576,16 @@ namespace YMMKeyboardPlugin.Views
             ShowTestExecutionResult(singleResult);
         }
 
-        private void ShowTestExecutionResult(ActionExecutionResult result)
+        private int testSequence;
+
+        private async void ShowTestExecutionResult(ActionExecutionResult result)
         {
+            int sequence = ++testSequence;
             StatusTextBlock.Text = $"テスト実行: {result.Status} - {result.Message}";
+            if (result.Completion is not { } completion) return;
+            var completed = await completion;
+            if (sequence == testSequence)
+                StatusTextBlock.Text = $"テスト実行: {completed.Status} - {completed.Message}";
         }
 
         private void CloseButton_OnClick(object sender, RoutedEventArgs e)

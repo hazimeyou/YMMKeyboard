@@ -21,12 +21,12 @@ This document mirrors the current `ActionCatalog` and the executor behavior used
 | `timeline.play` | `Command` | `Confirmed` | Confirmed command: `再生` |
 | `timeline.stop` | `Command` | `Confirmed` | Confirmed command: `停止` |
 | `timeline.toggle-play` | `Partial` | `Fallback` | Fallback command exists, but the action remains partial |
-| `timeline.seek.plus-frame` | `Command` | `Confirmed` | Confirmed command: `次のフレームに移動` |
-| `timeline.seek.minus-frame` | `Command` | `Confirmed` | Confirmed command: `前のフレームに移動` |
-| `timeline.seek.plus-seconds` | `Partial` | `N/A` | Converts seconds to frames and uses the timeline seek fallback path |
-| `timeline.seek.minus-seconds` | `Partial` | `N/A` | Converts seconds to frames and uses the timeline seek fallback path |
-| `timeline.go-start` | `Command` | `Confirmed` | Confirmed command: `動画の先頭に移動` |
-| `timeline.go-end` | `Command` | `Confirmed` | Confirmed command: `動画の末尾に移動` |
+| `timeline.seek.plus-frame` | `Command` | `N/A` | Absolute preview seek via host, on-screen validation pending |
+| `timeline.seek.minus-frame` | `Command` | `N/A` | Absolute preview seek via host, on-screen validation pending |
+| `timeline.seek.plus-seconds` | `Partial` | `N/A` | Absolute preview seek via host, on-screen validation pending |
+| `timeline.seek.minus-seconds` | `Partial` | `N/A` | Absolute preview seek via host, on-screen validation pending |
+| `timeline.go-start` | `Command` | `N/A` | Absolute preview seek via host, on-screen validation pending |
+| `timeline.go-end` | `Command` | `N/A` | Absolute preview seek via host, on-screen validation pending |
 | `timeline.next-item` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
 | `timeline.prev-item` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
 | `timeline.selection-start` | `Partial` | `N/A` | Partial context action; no confirmed command binding |
@@ -106,6 +106,10 @@ Shortcut notes:
 | `template.load` | `DirectApi` | `N/A` | Direct template action |
 | `other.test-event` | `DirectApi` | `N/A` | Legacy compatibility test action |
 | `other.run-full-action-test` | `DirectApi` | `N/A` | Opens the full action test wizard |
+
+## ToolBox
+
+The optional ToolBox category keeps command IDs and parameters in their original UI or device scope. A saved ID can be the command name itself or the legacy `toolbox.command` with `CommandName=…`. Reselect a [v3] menu entry to enable the guarded service route on the verified custom build. The v4 catalog remains assignment-only. See [compatibility and migration notes](investigation/toolbox-integration-poc.md) for build identities, target checks and test limits.
 
 ## Diagnostics
 

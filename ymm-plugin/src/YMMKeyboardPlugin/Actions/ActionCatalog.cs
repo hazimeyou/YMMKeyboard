@@ -16,14 +16,26 @@ public static class ActionCatalog
     public static IReadOnlyList<ActionCategory> Categories { get; } = Enum.GetValues<ActionCategory>();
 
     public static IEnumerable<ActionDefinition> GetDefinitions(ActionCategory category)
-        => category == ActionCategory.ToolBox
-            ? ToolBoxBridge.ReadCatalog().Entries.Select(entry => new ActionDefinition
+    {
+        if (category != ActionCategory.ToolBox)
+            return definitions.Where(def => def.Category == category);
+
+        if (ToolBoxCommandCatalog.FindCompatibleAssembly() is { } assembly)
+            return new ToolBoxCommandCatalog(() => assembly).GetCommands().Select(entry => new ActionDefinition
             {
-                Category = category, Id = entry.Id,
-                DisplayName = $"{entry.Group} / {entry.DisplayName}",
-                Description = "割り当ての保存のみ。編集対象を保証できるまで実行は無効です。",
-            })
-            : definitions.Where(def => def.Category == category);
+                Category = category, Id = "v3:" + entry.CommandName,
+                DisplayName = "[v3] " + entry.FullDisplayName,
+                Description = "ToolBox v3 の専用サービスを使用します。",
+                ImplementationKind = ActionImplementationKind.UnsafeInternal,
+            });
+
+        return ToolBoxBridge.ReadCatalog().Entries.Select(entry => new ActionDefinition
+        {
+            Category = category, Id = entry.Id,
+            DisplayName = $"{entry.Group} / {entry.DisplayName}",
+            Description = "割り当ての保存のみ。編集対象を保証できるまで実行は無効です。",
+        });
+    }
 
     public static ActionDefinition? Find(ActionCategory category, string? actionId)
     {
@@ -53,7 +65,7 @@ public static class ActionCatalog
             {
                 Category = category, Id = config.ActionId ?? string.Empty,
                 DisplayName = string.IsNullOrWhiteSpace(config.ActionName) ? config.ActionId ?? "" : config.ActionName,
-                Description = "保存済み ToolBox 操作。実行は無効です。",
+                Description = "保存済み ToolBox 操作。専用サービスと編集対象を確認できる場合のみ実行します。",
             };
         var definition = Find(category, config.ActionId);
         if (definition is not null)
@@ -103,7 +115,7 @@ public static class ActionCatalog
             ActionCategory.Template => "テンプレート",
             ActionCategory.Diagnostics => "その他/診断",
             ActionCategory.Other => "その他",
-            ActionCategory.ToolBox => "ToolBox（割り当てのみ）",
+            ActionCategory.ToolBox => "ToolBox",
             _ => category.ToString(),
         };
     }
@@ -115,6 +127,9 @@ public static class ActionCatalog
     {
         if (string.IsNullOrWhiteSpace(category))
             return ActionCategory.Other;
+
+        if (category.Trim() == "ToolBox（割り当てのみ）")
+            return ActionCategory.ToolBox;
 
         foreach (var candidate in Enum.GetValues<ActionCategory>())
         {

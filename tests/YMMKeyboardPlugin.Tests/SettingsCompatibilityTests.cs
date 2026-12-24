@@ -185,6 +185,31 @@ public class SettingsCompatibilityTests : IDisposable
         Assert.Equal(40, ActionCatalog.Definitions.Count);
     }
 
+    [Fact]
+    public void Missing_toolbox_plugin_does_not_remove_saved_command_identity()
+    {
+        WriteSettingsFile("""
+        {
+          "SettingsVersion": 2,
+          "UiButtonConfigs": {
+            "SW01": {
+              "ActionCategory": "ToolBox",
+              "ActionId": "SavedToolBoxCommand",
+              "ActionName": "保存済み ToolBox command",
+              "Parameter": ""
+            }
+          }
+        }
+        """);
+
+        var settings = new YMMKeyboardSettings();
+        var config = settings.GetUiButtonConfig("SW01");
+
+        Assert.Equal("ToolBox", config.ActionCategory);
+        Assert.Equal("SavedToolBoxCommand", config.ActionId);
+        Assert.Equal("保存済み ToolBox command", config.ActionName);
+    }
+
     private void WriteSettingsFile(string json)
     {
         var filePath = Path.Combine(tempRoot, "YMMKeyboardSettings.json");
